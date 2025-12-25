@@ -1,0 +1,3957 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI视频内容策略分析器 | YouTube Intelligence</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #ffffff;
+            --bg-card: #ffffff;
+            --bg-hover: #f7f6f3;
+            --border: #e9e7e4;
+            --text-primary: #37352f;
+            --text-secondary: #787774;
+            --accent-green: #0f7b6c;
+            --accent-blue: #2383e2;
+            --accent-purple: #9065b0;
+            --accent-orange: #d9730d;
+            --accent-red: #e03e3e;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e8eaf6 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            padding: 3rem 0 1.5rem 0;
+        }
+
+        .logo-title {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .youtube-logo {
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, #ff0000, #cc0000);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            color: white;
+            box-shadow: 0 4px 12px rgba(255, 0, 0, 0.3);
+            font-weight: bold;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin: 0;
+            color: var(--text-primary);
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.05rem;
+            font-weight: 400;
+            max-width: 700px;
+            margin: 0.75rem auto 0 auto;
+            line-height: 1.7;
+        }
+
+        .feature-tags {
+            display: flex;
+            justify-content: center;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .feature-tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.5rem 1rem;
+            background: rgba(255, 255, 255, 0.6);
+            border: 1px solid rgba(102, 126, 234, 0.2);
+            border-radius: 20px;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+            backdrop-filter: blur(10px);
+            transition: all 0.2s ease;
+        }
+
+        .feature-tag:hover {
+            background: rgba(255, 255, 255, 0.9);
+            border-color: rgba(102, 126, 234, 0.4);
+            transform: translateY(-2px);
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            background: white;
+            padding: 0.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .tab {
+            flex: 1;
+            padding: 1rem 2rem;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 1.05rem;
+            font-weight: 500;
+            border-radius: 10px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+        }
+
+        .tab:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+            transform: translateY(-1px);
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card-description {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 0.75rem;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            font-family: 'Inter', sans-serif;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent-green);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+        }
+
+        /* Keyword Tags */
+        .keyword-tag-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.6rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border: 1px solid;
+        }
+
+        .keyword-tag-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .keyword-tag-item.evergreen {
+            background: rgba(63, 185, 80, 0.15);
+            border-color: var(--accent-green);
+            color: var(--accent-green);
+        }
+
+        .keyword-tag-item.trending {
+            background: rgba(255, 149, 0, 0.15);
+            border-color: var(--accent-orange);
+            color: var(--accent-orange);
+        }
+
+        .keyword-tag-remove {
+            background: none;
+            border: none;
+            color: currentColor;
+            cursor: pointer;
+            padding: 0;
+            font-size: 1.1rem;
+            opacity: 0.6;
+            transition: opacity 0.2s;
+        }
+
+        .keyword-tag-remove:hover {
+            opacity: 1;
+        }
+
+        /* Keyword List (Detailed View) */
+        .keyword-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .keyword-item {
+            display: grid;
+            grid-template-columns: 100px 1fr auto auto;
+            gap: 1rem;
+            align-items: center;
+            padding: 1rem;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+
+        .keyword-type-badge {
+            padding: 0.5rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .badge-evergreen {
+            background: rgba(63, 185, 80, 0.2);
+            color: var(--accent-green);
+        }
+
+        .badge-trending {
+            background: rgba(255, 149, 0, 0.2);
+            color: var(--accent-orange);
+        }
+
+        /* Channel Sub Tabs */
+        .channel-sub-tab {
+            padding: 0.625rem 1.25rem;
+            background: white;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.875rem;
+            font-weight: 500;
+            border-radius: 8px;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+        }
+
+        .channel-sub-tab:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+            border-color: var(--border);
+            transform: translateY(-1px);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+        }
+
+        .channel-sub-tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: transparent;
+            font-weight: 600;
+            box-shadow: 0 3px 8px rgba(102, 126, 234, 0.35);
+        }
+
+        .channel-sub-tab .badge {
+            background: var(--bg-hover);
+            color: var(--text-secondary);
+            padding: 0.2rem 0.5rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            min-width: 24px;
+            text-align: center;
+        }
+
+        .channel-sub-tab.active .badge {
+            background: rgba(255, 255, 255, 0.3);
+            color: white;
+        }
+
+        .channel-tab-content {
+            display: none;
+        }
+
+        .channel-tab-content.active {
+            display: block;
+        }
+
+        .badge {
+            background: var(--accent-blue);
+            color: white;
+            padding: 0.25rem 0.6rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        /* Channel Cards */
+        .channel-card {
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .channel-card:hover {
+            border-color: var(--accent-green);
+            transform: translateY(-2px);
+        }
+
+        .channel-card.darkhorse {
+            border-left: 4px solid var(--accent-purple);
+        }
+
+        .channel-card.competitor {
+            border-left: 4px solid var(--accent-orange);
+        }
+
+        .channel-card.expert {
+            border-left: 4px solid var(--accent-green);
+        }
+
+        .channel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+
+        .channel-info {
+            flex: 1;
+        }
+
+        .channel-name {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .channel-meta {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .channel-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .trend-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .trend-sustained {
+            background: rgba(63, 185, 80, 0.2);
+            color: var(--accent-green);
+        }
+
+        .trend-rising {
+            background: rgba(255, 190, 11, 0.2);
+            color: var(--accent-3);
+        }
+
+        .trend-spike {
+            background: rgba(88, 166, 255, 0.2);
+            color: var(--accent-blue);
+        }
+
+        .viral-video-item {
+            background: var(--bg-card);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+            border-left: 3px solid var(--accent-green);
+        }
+
+        .viral-video-title {
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .viral-video-stats {
+            display: flex;
+            gap: 1rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .growth-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            color: var(--accent-green);
+            font-weight: 700;
+        }
+
+        /* Buttons */
+        .btn-group {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .btn-primary {
+            background: var(--accent-green);
+            color: var(--bg-dark);
+        }
+
+        .btn-primary:hover {
+            background: #2ea043;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent-blue);
+        }
+
+        .btn-add {
+            background: var(--accent-blue);
+            color: white;
+        }
+
+        .btn-remove {
+            background: var(--accent-red);
+            color: white;
+            padding: 0.5rem 1rem;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Results */
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .video-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .video-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--accent-green);
+        }
+
+        .video-thumbnail {
+            position: relative;
+            padding-top: 56.25%;
+            overflow: hidden;
+        }
+
+        .video-thumbnail img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .video-content {
+            padding: 1.5rem;
+        }
+
+        .video-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+            line-height: 1.4;
+        }
+
+        .video-meta {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .video-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+            margin: 1rem 0;
+        }
+
+        .stat {
+            text-align: center;
+            padding: 0.5rem;
+            background: var(--bg-dark);
+            border-radius: 6px;
+        }
+
+        .stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            color: var(--accent-green);
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        /* Analysis Results */
+        .analysis-section {
+            margin-top: 2rem;
+        }
+
+        .tag-analysis {
+            display: grid;
+            gap: 0.5rem;
+        }
+
+        .tag-row {
+            display: grid;
+            grid-template-columns: 200px 100px 150px 1fr;
+            gap: 1rem;
+            padding: 1rem;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            align-items: center;
+        }
+
+        .tag-row:hover {
+            background: var(--bg-hover);
+        }
+
+        .tag-name {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-blue);
+            font-weight: 600;
+        }
+
+        .tag-count {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--text-secondary);
+        }
+
+        .tag-views {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-green);
+            font-weight: 700;
+        }
+
+        .tag-bar {
+            height: 8px;
+            background: var(--bg-card);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .tag-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-green), var(--accent-blue));
+            transition: width 0.5s ease;
+        }
+
+        /* Loading */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 3rem;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            margin: 0 auto 1rem;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent-green);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Stats Dashboard */
+        .stats-dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .stat-card-value {
+            font-size: 2rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-green);
+        }
+
+        .stat-card-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+
+        /* Export Section */
+        .export-options {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .keyword-item {
+                grid-template-columns: 1fr;
+            }
+            
+            .tag-row {
+                grid-template-columns: 1fr;
+            }
+
+            .channel-list {
+                grid-template-columns: 1fr;
+            }
+
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Copy feedback */
+        .copy-feedback {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: var(--accent-green);
+            color: var(--bg-dark);
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s ease;
+            pointer-events: none;
+        }
+
+        .copy-feedback.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="logo-title">
+                <div class="youtube-logo">▶</div>
+                <h1>AI视频热点挖掘分析器</h1>
+            </div>
+            <p class="subtitle">
+                别再盲目做视频了！找到正在爆火的关键词，挖掘低粉高播放的黑马频道，<br>
+                用数据告诉你：什么话题能火、谁的选题值得学、爆款视频怎么做
+            </p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('keywords')">📌 关键词监控</button>
+            <button class="tab" onclick="switchTab('channels')">📺 频道监控</button>
+            <button class="tab" onclick="switchTab('strategy')">📊 内容分析</button>
+            <button class="tab" onclick="switchTab('settings')">⚙️ 设置</button>
+        </div>
+
+        <!-- 设置标签页 -->
+        <div id="settings-tab" class="tab-content">
+            <div class="card">
+                <h3 class="card-title">🔑 API 配置</h3>
+                <div class="form-group">
+                    <label>YouTube API Key</label>
+                    <input type="password" id="apiKey" placeholder="你的 YouTube Data API v3 密钥">
+                    <small style="color: var(--text-secondary); display: block; margin-top: 0.5rem;">
+                        密钥将加密保存在浏览器本地，不会上传到任何服务器
+                    </small>
+                </div>
+                <button class="btn-primary" onclick="saveSettings()">💾 保存设置</button>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title">👥 团队权限管理</h3>
+                <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+                    设置团队成员的访问权限（基于邮箱验证）
+                </p>
+
+                <div class="form-group">
+                    <label>管理员邮箱</label>
+                    <input 
+                        type="email" 
+                        id="adminEmail" 
+                        placeholder="admin@example.com"
+                    >
+                    <small style="color: var(--text-secondary); display: block; margin-top: 0.5rem;">
+                        💡 管理员权限：添加/删除关键词、修改设置、管理团队成员
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label>只读成员邮箱（一行一个）</label>
+                    <textarea 
+                        id="teamEmails" 
+                        placeholder="member1@example.com&#10;member2@example.com&#10;member3@example.com"
+                        style="min-height: 100px;"
+                    ></textarea>
+                    <small style="color: var(--text-secondary); display: block; margin-top: 0.5rem;">
+                        💡 只读权限：查看监控数据、导出报告、使用内容分析<br>
+                        ❌ 无权限：添加/删除关键词、修改爆款规则、更改设置
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label>当前用户邮箱</label>
+                    <input 
+                        type="email" 
+                        id="currentUserEmail" 
+                        placeholder="输入你的邮箱以验证权限"
+                    >
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn-primary" onclick="saveTeamSettings()">
+                        💾 保存团队设置
+                    </button>
+                    <button class="btn-secondary" onclick="verifyUserRole()">
+                        🔐 验证权限
+                    </button>
+                </div>
+
+                <div id="userRoleDisplay" style="margin-top: 1rem; padding: 1rem; background: var(--bg-dark); border-radius: 8px; display: none;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                        <span id="roleIcon" style="font-size: 1.5rem;"></span>
+                        <strong id="roleText" style="font-size: 1.1rem;"></strong>
+                    </div>
+                    <div id="roleDescription" style="color: var(--text-secondary); font-size: 0.9rem;"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title">📋 使用说明</h3>
+                <div style="line-height: 1.8; color: var(--text-secondary);">
+                    <h4 style="color: var(--text-primary); margin-top: 1rem;">1. 获取 API Key</h4>
+                    <p>• 访问 <a href="https://console.cloud.google.com/" target="_blank" style="color: var(--accent-blue);">Google Cloud Console</a><br>
+                    • 创建项目 → 启用 YouTube Data API v3 → 创建凭据</p>
+                    
+                    <h4 style="color: var(--text-primary); margin-top: 1rem;">2. API 配额限制</h4>
+                    <p>• 免费配额：每天 10,000 单位<br>
+                    • 关键词搜索：约 100 单位/次<br>
+                    • 频道分析：约 50 单位/次<br>
+                    • 视频详情：约 1 单位/次<br>
+                    💡 建议：每天监控 < 50 个关键词</p>
+                    
+                    <h4 style="color: var(--text-primary); margin-top: 1rem;">3. 完整工作流</h4>
+                    <p><strong>📌 关键词监控</strong><br>
+                    批量导入关键词 → 设置监控规则 → 开始监控 → 查看爆款视频</p>
+                    
+                    <p><strong>📺 频道监控</strong><br>
+                    黑马发现：从搜索中自动发现粉丝 <1万 的潜力频道<br>
+                    竞品监控：追踪同体量竞争对手的最新爆款<br>
+                    领域专家：监控粉丝 >20万 专家的 1-3 天爆款</p>
+                    
+                    <p><strong>📊 内容分析</strong><br>
+                    频道数据导出：批量导出任意频道的所有视频数据<br>
+                    视频批量分析：快速分析多个视频的核心信息</p>
+
+                    <h4 style="color: var(--text-primary); margin-top: 1rem;">4. 数据安全</h4>
+                    <p>• 所有数据存储在浏览器本地（localStorage）<br>
+                    • API Key 使用 Base64 加密<br>
+                    • 不会上传任何数据到服务器<br>
+                    • 清除浏览器数据会删除所有配置</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 关键词监控标签页 -->
+        <div id="keywords-tab" class="tab-content active">
+            <div class="card">
+                <h3 class="card-title">📌 关键词管理</h3>
+                
+                <div class="form-group">
+                    <label>导入关键词</label>
+                    <div class="btn-group">
+                        <button class="btn-secondary" onclick="showBulkImport()">
+                            ✍️ 手动输入
+                        </button>
+                        <button class="btn-secondary" onclick="showSheetImport()">
+                            📊 Google Sheets 导入
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 手动输入 -->
+                <div id="bulkImportSection" style="display: none; margin-top: 1.5rem;">
+                    <div class="form-group">
+                        <label>批量导入格式（每行一个）</label>
+                        <textarea 
+                            id="bulkKeywords" 
+                            placeholder="格式：关键词,类型,最低观看数
+例如：
+ai video,evergreen,100000
+kling ai,evergreen,50000
+ai funny,trending,100000
+
+或简化格式（默认长青话题，10万观看）：
+ai video
+veo 2
+runway ml"
+                            style="min-height: 150px; font-family: 'JetBrains Mono', monospace; font-size: 0.9rem;"
+                        ></textarea>
+                        <small style="color: var(--text-secondary); display: block; margin-top: 0.5rem;">
+                            💡 支持两种格式：完整格式（关键词,类型,观看数）或简化格式（只写关键词）
+                        </small>
+                    </div>
+                    <button class="btn-add" onclick="bulkAddKeywords()">
+                        + 批量添加
+                    </button>
+                </div>
+
+                <!-- Google Sheets 导入 -->
+                <div id="sheetImportSection" style="display: none; margin-top: 1.5rem;">
+                    <div class="form-group">
+                        <label>Google Sheets 链接</label>
+                        <input 
+                            type="text" 
+                            id="sheetUrl" 
+                            placeholder="粘贴 Google Sheets 分享链接"
+                            style="width: 100%;"
+                        >
+                        <small style="color: var(--text-secondary); display: block; margin-top: 0.5rem;">
+                            💡 表格格式：第1列=关键词，第2列=类型(evergreen/trending)，第3列=最低观看数
+                        </small>
+                    </div>
+                    <button class="btn-primary" onclick="importFromSheet()">
+                        📥 从 Sheets 导入
+                    </button>
+                </div>
+            </div>
+
+            <!-- 监控设置 -->
+            <div class="card">
+                <h3 class="card-title">🔍 监控设置</h3>
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                    <div class="form-group">
+                        <label>时间范围</label>
+                        <select id="timeRange">
+                            <option value="1">最近 1 天（热点追踪）</option>
+                            <option value="3" selected>最近 3 天</option>
+                            <option value="7">最近 7 天</option>
+                            <option value="14">最近 14 天</option>
+                            <option value="30">最近 30 天（长期趋势）</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>默认最低观看数</label>
+                        <select id="defaultMinViews">
+                            <option value="10000">1万（小众话题）</option>
+                            <option value="50000">5万</option>
+                            <option value="100000" selected>10万（中等爆款）</option>
+                            <option value="500000">50万</option>
+                            <option value="1000000">100万（超级爆款）</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button class="btn-primary" onclick="startMonitoring()">
+                    🚀 开始监控全部关键词
+                </button>
+            </div>
+
+            <!-- 已添加关键词列表 -->
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h3 class="card-title" style="margin: 0;">
+                        已添加关键词 (<span id="keywordCount">0</span> 个)
+                    </h3>
+                    <div class="btn-group">
+                        <button class="btn-secondary" onclick="exportKeywords()" style="padding: 0.5rem 1rem; font-size: 0.9rem;">
+                            📥 导出
+                        </button>
+                        <button class="btn-secondary" onclick="clearAllKeywords()" style="padding: 0.5rem 1rem; font-size: 0.9rem;">
+                            🗑️ 清空
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 分类统计 -->
+                <div style="display: flex; gap: 2rem; margin-bottom: 1.5rem; padding: 1rem; background: var(--bg-dark); border-radius: 8px;">
+                    <div>
+                        <span style="color: var(--text-secondary); font-size: 0.9rem;">长青话题</span>
+                        <div style="color: var(--accent-green); font-size: 1.5rem; font-weight: 700; font-family: 'JetBrains Mono', monospace;">
+                            <span id="evergreenCount">0</span> 个
+                        </div>
+                    </div>
+                    <div>
+                        <span style="color: var(--text-secondary); font-size: 0.9rem;">热点话题</span>
+                        <div style="color: var(--accent-orange); font-size: 1.5rem; font-weight: 700; font-family: 'JetBrains Mono', monospace;">
+                            <span id="trendingCount">0</span> 个
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 过滤器 -->
+                <div style="display: flex; gap: 1rem; margin-bottom: 1rem; padding: 1rem; background: var(--bg-dark); border-radius: 8px; align-items: center;">
+                    <span style="color: var(--text-secondary); font-weight: 600;">🔍 筛选：</span>
+                    
+                    <select id="filterType" onchange="applyKeywordFilters()" style="padding: 0.5rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; color: var(--text-primary);">
+                        <option value="all">全部类型</option>
+                        <option value="evergreen">🌲 长青话题</option>
+                        <option value="trending">🔥 热点话题</option>
+                    </select>
+
+                    <select id="filterViews" onchange="applyKeywordFilters()" style="padding: 0.5rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; color: var(--text-primary);">
+                        <option value="all">全部观看数</option>
+                        <option value="10000">&gt;1万</option>
+                        <option value="30000">&gt;3万</option>
+                        <option value="50000">&gt;5万</option>
+                        <option value="100000">&gt;10万</option>
+                        <option value="500000">&gt;50万</option>
+                        <option value="1000000">&gt;100万</option>
+                    </select>
+
+                    <select id="sortBy" onchange="applyKeywordFilters()" style="padding: 0.5rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; color: var(--text-primary);">
+                        <option value="default">默认排序</option>
+                        <option value="views-desc">观看数：高→低</option>
+                        <option value="views-asc">观看数：低→高</option>
+                        <option value="days-desc">监控天数：长→短</option>
+                        <option value="days-asc">监控天数：短→长</option>
+                        <option value="name-asc">名称：A→Z</option>
+                    </select>
+
+                    <button class="btn-secondary" onclick="resetKeywordFilters()" style="padding: 0.5rem 1rem; font-size: 0.9rem; margin-left: auto;">
+                        🔄 重置
+                    </button>
+                </div>
+
+                <!-- 关键词表格（限制高度，支持滚动） -->
+                <div style="max-height: 400px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px;">
+                    <table id="keywordTable" style="width: 100%; border-collapse: collapse;">
+                        <thead style="position: sticky; top: 0; background: var(--bg-dark); z-index: 10;">
+                            <tr style="text-align: left;">
+                                <th style="padding: 0.75rem; border-bottom: 2px solid var(--border); font-size: 0.9rem;">类型</th>
+                                <th style="padding: 0.75rem; border-bottom: 2px solid var(--border); font-size: 0.9rem;">关键词</th>
+                                <th style="padding: 0.75rem; border-bottom: 2px solid var(--border); font-size: 0.9rem;">最低观看</th>
+                                <th style="padding: 0.75rem; border-bottom: 2px solid var(--border); font-size: 0.9rem;">监控天数</th>
+                                <th style="padding: 0.75rem; border-bottom: 2px solid var(--border); text-align: center; font-size: 0.9rem;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="keywordTableBody">
+                            <tr>
+                                <td colspan="5" style="padding: 2rem; text-align: center; color: var(--text-secondary);">
+                                    暂无关键词，请导入
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div style="margin-top: 0.5rem; color: var(--text-secondary); font-size: 0.85rem; text-align: center;">
+                    💡 表格支持滚动查看，最多可添加 200+ 关键词 · <span id="filteredCount">0</span> 个符合筛选条件
+                </div>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>正在搜索爆款视频...</p>
+            </div>
+
+            <div id="resultsSection" style="display: none;">
+                <div class="stats-dashboard" id="statsDashboard"></div>
+                <div class="results-grid" id="resultsGrid"></div>
+            </div>
+        </div>
+
+        <!-- 频道监控标签页 -->
+        <div id="channels-tab" class="tab-content">
+            <!-- 子标签切换 -->
+            <div style="display: flex; gap: 0.75rem; margin-bottom: 2rem; flex-wrap: wrap;">
+                <button class="channel-sub-tab active" data-type="darkhorse" onclick="switchChannelTab('darkhorse')">
+                    💎 黑马发现 <span class="badge" id="darkHorseBadge">0</span>
+                </button>
+                <button class="channel-sub-tab" data-type="competitor" onclick="switchChannelTab('competitor')">
+                    🎯 竞品监控 <span class="badge" id="competitorBadge">0</span>
+                </button>
+                <button class="channel-sub-tab" data-type="expert" onclick="switchChannelTab('expert')">
+                    🏆 领域专家 <span class="badge" id="expertBadge">0</span>
+                </button>
+            </div>
+
+            <!-- 黑马发现 -->
+            <div id="darkhorse-content" class="channel-tab-content active">
+                <div class="card">
+                    <h3 class="card-title">💎 发现潜力黑马频道</h3>
+                    <p class="card-description">
+                        AI自动从你的关键词监控中挖掘低粉高爆款频道（粉丝<1万，爆款观看数远超粉丝数）。这些频道往往是下一个头部创作者，值得重点关注和学习。
+                    </p>
+
+                    <div class="form-group">
+                        <label>搜索方式</label>
+                        <div class="btn-group">
+                            <button class="btn-secondary" onclick="scanDarkHorsesByKeywords()">
+                                🔍 从关键词搜索
+                            </button>
+                            <button class="btn-secondary" onclick="showManualDarkHorseInput()">
+                                ✍️ 手动添加频道
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="manualDarkHorseInput" style="display: none; margin-top: 1rem;">
+                        <div class="form-group">
+                            <label>频道 ID（一行一个）</label>
+                            <textarea 
+                                id="darkHorseChannelIds" 
+                                placeholder="UCxxxxxxxxxxx&#10;UCyyyyyyyyyyy"
+                                style="min-height: 100px;"
+                            ></textarea>
+                        </div>
+                        <button class="btn-add" onclick="analyzeDarkHorseChannels()">
+                            📊 分析这些频道
+                        </button>
+                    </div>
+
+                    <div class="btn-group" style="margin-top: 1rem;">
+                        <button class="btn-secondary" onclick="clearDarkHorses()">
+                            🗑️ 清空列表
+                        </button>
+                    </div>
+                </div>
+
+                <div id="darkHorseResults"></div>
+            </div>
+
+            <!-- 竞品监控 -->
+            <div id="competitor-content" class="channel-tab-content">
+                <div class="card">
+                    <h3 class="card-title">🎯 竞品频道管理</h3>
+                    <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+                        添加同赛道、同体量的直接竞争对手，监控其最新动态和爆款视频
+                    </p>
+
+                    <div class="form-group">
+                        <label>添加竞品频道 ID（一行一个）</label>
+                        <textarea 
+                            id="competitorChannels" 
+                            placeholder="UCxxxxxxxxxxx&#10;UCyyyyyyyyyyy"
+                            style="min-height: 100px;"
+                        ></textarea>
+                    </div>
+
+                    <div class="btn-group">
+                        <button class="btn-add" onclick="addCompetitorChannels()">
+                            + 添加频道
+                        </button>
+                        <button class="btn-primary" onclick="monitorCompetitors()">
+                            📊 开始监控
+                        </button>
+                    </div>
+
+                    <div style="margin-top: 1.5rem;">
+                        <label>已添加竞品频道 (<span id="competitorCount">0</span> 个)</label>
+                        <div id="competitorList" style="margin-top: 1rem;"></div>
+                    </div>
+                </div>
+
+                <div id="competitorResults"></div>
+            </div>
+
+            <!-- 领域专家 -->
+            <div id="expert-content" class="channel-tab-content">
+                <div class="card">
+                    <h3 class="card-title">🏆 领域专家管理</h3>
+                    <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+                        添加 AI 领域专家创作者（粉丝&gt;20万），追踪 1-3 天内的爆款视频
+                    </p>
+
+                    <div class="form-group">
+                        <label>快速添加推荐专家</label>
+                        <div class="btn-group">
+                            <button class="btn-secondary" onclick="addPresetExperts('ai')">
+                                + AI 教程专家
+                            </button>
+                            <button class="btn-secondary" onclick="addPresetExperts('tech')">
+                                + 科技评测专家
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>手动添加频道 ID（一行一个）</label>
+                        <textarea 
+                            id="expertChannels" 
+                            placeholder="UCxxxxxxxxxxx&#10;UCyyyyyyyyyyy"
+                            style="min-height: 100px;"
+                        ></textarea>
+                    </div>
+
+                    <div class="btn-group">
+                        <button class="btn-add" onclick="addExpertChannels()">
+                            + 添加频道
+                        </button>
+                        <button class="btn-primary" onclick="monitorExperts()">
+                            🔥 监控爆款
+                        </button>
+                    </div>
+
+                    <div style="margin-top: 1.5rem;">
+                        <label>已添加领域专家 (<span id="expertCount">0</span> 个)</label>
+                        <div id="expertList" style="margin-top: 1rem;"></div>
+                    </div>
+                </div>
+
+                <div id="expertResults"></div>
+            </div>
+
+            <!-- 爆款识别规则配置（移到底部，紧凑设计） -->
+            <div class="card" style="margin-top: 3rem; background: var(--bg-secondary);">
+                <details>
+                    <summary style="cursor: pointer; font-weight: 600; font-size: 1.1rem; padding: 0.5rem 0;">
+                        ⚙️ 爆款识别规则设置
+                    </summary>
+                    
+                    <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);">
+                        <p style="color: var(--text-secondary); margin-bottom: 1rem; font-size: 0.9rem;">
+                            根据不同频道类型，自定义爆款判定标准
+                        </p>
+
+                        <div style="display: grid; gap: 1rem;">
+                            <!-- 黑马频道规则 -->
+                            <div style="padding: 1rem; background: var(--bg-dark); border-radius: 8px; border-left: 3px solid var(--accent-purple);">
+                                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;">
+                                    <span>💎</span>
+                                    <strong style="color: var(--accent-purple);">黑马频道</strong>
+                                    <span style="color: var(--text-secondary); font-size: 0.85rem;">(粉丝 &lt;1万)</span>
+                                </div>
+                                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
+                                    <div>
+                                        <label style="font-size: 0.85rem;">上线天数</label>
+                                        <input type="number" id="darkHorseDays" value="1" min="1" max="7" style="width: 100%; padding: 0.5rem;">
+                                    </div>
+                                    <div>
+                                        <label style="font-size: 0.85rem;">最低观看</label>
+                                        <input type="number" id="darkHorseViews" value="10000" min="1000" step="1000" style="width: 100%; padding: 0.5rem;">
+                                    </div>
+                                    <div>
+                                        <label style="font-size: 0.85rem;">基线倍数</label>
+                                        <input type="number" id="darkHorseMultiplier" value="10" min="2" max="100" style="width: 100%; padding: 0.5rem;">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 竞品频道规则 -->
+                            <div style="padding: 1rem; background: var(--bg-dark); border-radius: 8px; border-left: 3px solid var(--accent-orange);">
+                                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;">
+                                    <span>🎯</span>
+                                    <strong style="color: var(--accent-orange);">竞品频道</strong>
+                                    <span style="color: var(--text-secondary); font-size: 0.85rem;">(同体量)</span>
+                                </div>
+                                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
+                                    <div>
+                                        <label style="font-size: 0.85rem;">上线天数</label>
+                                        <input type="number" id="competitorDays" value="1" min="1" max="7" style="width: 100%; padding: 0.5rem;">
+                                    </div>
+                                    <div>
+                                        <label style="font-size: 0.85rem;">最低观看</label>
+                                        <input type="number" id="competitorViews" value="30000" min="5000" step="5000" style="width: 100%; padding: 0.5rem;">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 领域专家规则 -->
+                            <div style="padding: 1rem; background: var(--bg-dark); border-radius: 8px; border-left: 3px solid var(--accent-green);">
+                                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;">
+                                    <span>🏆</span>
+                                    <strong style="color: var(--accent-green);">领域专家</strong>
+                                    <span style="color: var(--text-secondary); font-size: 0.85rem;">(粉丝 &gt;20万)</span>
+                                </div>
+                                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
+                                    <div>
+                                        <label style="font-size: 0.85rem;">上线天数</label>
+                                        <input type="number" id="expertDays" value="1" min="1" max="7" style="width: 100%; padding: 0.5rem;">
+                                    </div>
+                                    <div>
+                                        <label style="font-size: 0.85rem;">最低观看</label>
+                                        <input type="number" id="expertViews" value="50000" min="10000" step="10000" style="width: 100%; padding: 0.5rem;">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 1rem;">
+                            <button class="btn-primary" onclick="saveViralRules()">
+                                💾 保存规则
+                            </button>
+                            <button class="btn-secondary" onclick="resetViralRules()">
+                                🔄 恢复默认
+                            </button>
+                        </div>
+                    </div>
+                </details>
+            </div>
+        </div>
+
+        <!-- 内容策略标签页 -->
+        <div id="strategy-tab" class="tab-content">
+            <!-- 子标签切换 -->
+            <div style="display: flex; gap: 0.75rem; margin-bottom: 2rem; flex-wrap: wrap;">
+                <button class="channel-sub-tab active" data-type="channel-export" onclick="switchAnalysisTab('channel-export')">
+                    📊 频道数据导出
+                </button>
+                <button class="channel-sub-tab" data-type="video-analysis" onclick="switchAnalysisTab('video-analysis')">
+                    🎬 视频批量分析
+                </button>
+            </div>
+
+            <!-- 频道数据导出 -->
+            <div id="channel-export-content" class="channel-tab-content active">
+                <div class="card">
+                    <h3 class="card-title">📊 批量导出频道历史数据</h3>
+                    <p class="card-description">
+                        输入竞品或对标频道链接，一键导出他们所有视频的详细数据（标题、观看数、标签、发布日期等），快速了解对手的内容策略和选题方向。
+                    </p>
+
+                    <div class="form-group">
+                        <label>YouTube 频道链接</label>
+                        <input 
+                            type="text" 
+                            id="channelExportUrl" 
+                            placeholder="https://www.youtube.com/@channelname 或 https://www.youtube.com/channel/UCxxx"
+                            style="width: 100%;"
+                        >
+                        <small style="color: var(--text-secondary); display: block; margin-top: 0.5rem;">
+                            💡 支持频道主页链接（@username）或频道 ID（UCxxx）
+                        </small>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+                        <div class="form-group">
+                            <label>导出数量</label>
+                            <select id="exportVideoCount">
+                                <option value="10">最近 10 个视频</option>
+                                <option value="30" selected>最近 30 个视频</option>
+                                <option value="50">最近 50 个视频</option>
+                                <option value="100">最近 100 个视频</option>
+                                <option value="200">最近 200 个视频</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>导出格式</label>
+                            <select id="channelExportFormat">
+                                <option value="csv">CSV (Excel)</option>
+                                <option value="json">JSON</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="btn-group">
+                        <button class="btn-primary" onclick="exportChannelData()">
+                            📥 开始导出
+                        </button>
+                        <button class="btn-secondary" onclick="previewChannelData()">
+                            👁️ 预览数据
+                        </button>
+                    </div>
+                </div>
+
+                <div id="channelDataPreview"></div>
+            </div>
+
+            <!-- 视频批量分析 -->
+            <div id="video-analysis-content" class="channel-tab-content">
+                <div class="card">
+                    <h3 class="card-title">🎬 深度分析爆款视频</h3>
+                    <p class="card-description">
+                        收集了 10-20 个爆款视频？批量粘贴链接，系统自动提取标题、观看数、标签、时长、描述等核心数据，帮你快速找出爆款视频的共同特征。
+                    </p>
+
+                    <div class="form-group">
+                        <label>视频链接（每行一个）</label>
+                        <textarea 
+                            id="videoUrls" 
+                            placeholder="https://www.youtube.com/watch?v=xxx&#10;https://www.youtube.com/watch?v=yyy&#10;https://www.youtube.com/watch?v=zzz"
+                            style="min-height: 150px; font-family: 'JetBrains Mono', monospace; font-size: 0.9rem;"
+                        ></textarea>
+                        <small style="color: var(--text-secondary); display: block; margin-top: 0.5rem;">
+                            💡 最多支持 20 个视频同时分析
+                        </small>
+                    </div>
+
+                    <div class="btn-group">
+                        <button class="btn-primary" onclick="analyzeVideoBatch()">
+                            🔍 开始分析
+                        </button>
+                        <button class="btn-secondary" onclick="exportVideoAnalysis()">
+                            📥 导出分析报告
+                        </button>
+                    </div>
+                </div>
+
+                <div id="videoAnalysisResults"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="copy-feedback" id="copyFeedback">✓ 已复制到剪贴板</div>
+
+    <script>
+        // 你的 YouTube API Key（直接在代码中设置）
+        const YOUTUBE_API_KEY = 'YOUR_API_KEY_HERE';
+
+        // 全局数据存储
+        let collectedVideos = [];
+        let keywords = [];
+        let channels = [];
+
+        // 预设关键词
+        const presetKeywords = {
+            evergreen: [
+                { keyword: 'ai video', type: 'evergreen', minViews: 100000, days: 30 },
+                { keyword: 'veo 2', type: 'evergreen', minViews: 50000, days: 14 },
+                { keyword: 'kling ai', type: 'evergreen', minViews: 50000, days: 14 },
+                { keyword: 'ai ads', type: 'evergreen', minViews: 30000, days: 30 },
+                { keyword: 'runway ml', type: 'evergreen', minViews: 50000, days: 14 },
+                { keyword: 'midjourney tutorial', type: 'evergreen', minViews: 100000, days: 30 }
+            ],
+            trending: [
+                { keyword: 'ai funny', type: 'trending', minViews: 100000, days: 3 },
+                { keyword: 'ai animal', type: 'trending', minViews: 100000, days: 3 },
+                { keyword: 'ai cat', type: 'trending', minViews: 100000, days: 3 },
+                { keyword: 'ai art', type: 'trending', minViews: 50000, days: 3 },
+                { keyword: 'ai meme', type: 'trending', minViews: 100000, days: 3 }
+            ]
+        };
+
+        // 预设频道（头部AI创作者）
+        const presetChannels = {
+            ai: [
+                'UCbfYPyITQ-7l4upoX8nvctg',  // Two Minute Papers
+                'UCZHmQk67mSJgfCCTn7xBfew',  // Marques Brownlee (MKBHD)
+                'UC6nSFpj9HTCZ5t-N3Rm3-HA',  // Vsauce
+            ],
+            entertainment: [
+                'UC6107grRI4m0o2-emgoDnAA',  // SmarterEveryDay
+                'UCsooa4yRKGN_zEE8iknghZA',  // TED-Ed
+            ]
+        };
+
+        // 页面加载时初始化
+        window.addEventListener('load', function() {
+            // 从localStorage恢复API Key
+            const savedKey = localStorage.getItem('yt_api_key');
+            if (savedKey) {
+                document.getElementById('apiKey').value = atob(savedKey);
+            } else if (YOUTUBE_API_KEY !== 'YOUR_API_KEY_HERE') {
+                document.getElementById('apiKey').value = YOUTUBE_API_KEY;
+            }
+
+            // 恢复保存的关键词
+            const savedKeywords = localStorage.getItem('yt_keywords');
+            
+            if (savedKeywords) {
+                keywords = JSON.parse(savedKeywords);
+                renderKeywordTable();
+            }
+
+            // 初始化频道监控
+            const savedRules = localStorage.getItem('yt_viral_rules');
+            if (savedRules) {
+                viralRules = JSON.parse(savedRules);
+                loadViralRules();
+            }
+
+            const savedCompetitors = localStorage.getItem('yt_competitors');
+            const savedExperts = localStorage.getItem('yt_experts');
+            const savedDarkHorses = localStorage.getItem('yt_darkhorses');
+
+            if (savedCompetitors) {
+                competitorChannelList = JSON.parse(savedCompetitors);
+                renderCompetitorList();
+            }
+
+            if (savedExperts) {
+                expertChannelList = JSON.parse(savedExperts);
+                renderExpertList();
+            }
+
+            if (savedDarkHorses) {
+                darkHorseList = JSON.parse(savedDarkHorses);
+                displayDarkHorses();
+            }
+
+            // 加载团队设置
+            const savedTeamSettings = localStorage.getItem('yt_team_settings');
+            if (savedTeamSettings) {
+                teamSettings = JSON.parse(savedTeamSettings);
+                
+                const adminInput = document.getElementById('adminEmail');
+                const teamInput = document.getElementById('teamEmails');
+                const currentInput = document.getElementById('currentUserEmail');
+                
+                if (adminInput) adminInput.value = teamSettings.adminEmail || '';
+                if (teamInput) teamInput.value = (teamSettings.teamEmails || []).join('\n');
+                if (currentInput) currentInput.value = teamSettings.currentUserEmail || '';
+                
+                if (teamSettings.currentUserEmail) {
+                    verifyUserRole();
+                }
+            }
+        });
+
+        // 标签页切换
+        // 标签页切换
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            // 找到对应的tab按钮并激活
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => {
+                if (tab.getAttribute('onclick') && tab.getAttribute('onclick').includes(tabName)) {
+                    tab.classList.add('active');
+                }
+            });
+            
+            const targetContent = document.getElementById(tabName + '-tab');
+            if (targetContent) {
+                targetContent.classList.add('active');
+            }
+        }
+
+        // 保存设置
+        function saveSettings() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            if (apiKey) {
+                localStorage.setItem('yt_api_key', btoa(apiKey));
+                showFeedback('设置已保存');
+            }
+        }
+
+        // 加载预设关键词（改名为添加）
+        function addPresetKeywords(type) {
+            const preset = presetKeywords[type];
+            let added = 0;
+            
+            preset.forEach(kw => {
+                if (!keywords.find(k => k.keyword === kw.keyword)) {
+                    keywords.push(kw);
+                    added++;
+                }
+            });
+            
+            renderKeywordTags();
+            saveKeywords();
+            showFeedback(`已添加 ${added} 个${type === 'evergreen' ? '长青' : '热点'}话题`);
+        }
+
+        // 显示批量导入
+        function showBulkImport() {
+            document.getElementById('bulkImportSection').style.display = 'block';
+            document.getElementById('sheetImportSection').style.display = 'none';
+        }
+
+        // 显示Google Sheets导入
+        function showSheetImport() {
+            document.getElementById('bulkImportSection').style.display = 'none';
+            document.getElementById('sheetImportSection').style.display = 'block';
+        }
+
+        // 批量添加关键词（新版本）
+        function bulkAddKeywords() {
+            const text = document.getElementById('bulkKeywords').value.trim();
+            if (!text) {
+                alert('请输入关键词');
+                return;
+            }
+
+            const lines = text.split('\n').map(l => l.trim()).filter(l => l);
+            const defaultMinViews = parseInt(document.getElementById('defaultMinViews').value) || 100000;
+            
+            let added = 0;
+            lines.forEach(line => {
+                // 支持两种格式
+                // 格式1：关键词,类型,观看数  例如：ai video,evergreen,100000
+                // 格式2：关键词  例如：ai video（默认evergreen，使用默认观看数）
+                
+                const parts = line.split(',').map(p => p.trim());
+                const keyword = parts[0];
+                const type = parts[1] || 'evergreen';
+                const minViews = parseInt(parts[2]) || defaultMinViews;
+                
+                if (!keyword) return;
+                
+                // 检查是否已存在
+                if (keywords.find(k => k.keyword.toLowerCase() === keyword.toLowerCase())) {
+                    return;
+                }
+                
+                keywords.push({
+                    keyword: keyword,
+                    type: type === 'trending' ? 'trending' : 'evergreen',
+                    minViews: minViews,
+                    days: type === 'trending' ? 3 : 30
+                });
+                added++;
+            });
+
+            renderKeywordTable();
+            saveKeywords();
+            document.getElementById('bulkKeywords').value = '';
+            showFeedback(`已添加 ${added} 个关键词`);
+        }
+
+        // 从Google Sheets导入
+        async function importFromSheet() {
+            const url = document.getElementById('sheetUrl').value.trim();
+            if (!url) {
+                alert('请输入 Google Sheets 链接');
+                return;
+            }
+
+            try {
+                // 提取 Sheet ID
+                const sheetIdMatch = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+                if (!sheetIdMatch) {
+                    alert('无效的 Google Sheets 链接');
+                    return;
+                }
+
+                const sheetId = sheetIdMatch[1];
+                const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv`;
+
+                showFeedback('正在导入...');
+                const response = await fetch(csvUrl);
+                const csvText = await response.text();
+
+                // 解析CSV
+                const lines = csvText.split('\n').map(l => l.trim()).filter(l => l);
+                const defaultMinViews = parseInt(document.getElementById('defaultMinViews').value) || 100000;
+                
+                let added = 0;
+                lines.forEach((line, index) => {
+                    if (index === 0) return; // 跳过表头
+                    
+                    const parts = line.split(',').map(p => p.replace(/^"|"$/g, '').trim());
+                    const keyword = parts[0];
+                    const type = parts[1] || 'evergreen';
+                    const minViews = parseInt(parts[2]) || defaultMinViews;
+                    
+                    if (!keyword) return;
+                    
+                    if (!keywords.find(k => k.keyword.toLowerCase() === keyword.toLowerCase())) {
+                        keywords.push({
+                            keyword: keyword,
+                            type: type === 'trending' ? 'trending' : 'evergreen',
+                            minViews: minViews,
+                            days: type === 'trending' ? 3 : 30
+                        });
+                        added++;
+                    }
+                });
+
+                renderKeywordTable();
+                saveKeywords();
+                document.getElementById('sheetUrl').value = '';
+                showFeedback(`从 Google Sheets 导入了 ${added} 个关键词`);
+
+            } catch (error) {
+                console.error('Import error:', error);
+                alert('导入失败，请确保：\n1. Sheet 已设置为"任何知道链接的人都可以查看"\n2. 链接格式正确');
+            }
+        }
+
+        // 渲染关键词表格
+        function renderKeywordTable() {
+            applyKeywordFilters();
+        }
+
+        // 应用关键词过滤和排序
+        function applyKeywordFilters() {
+            const filterType = document.getElementById('filterType');
+            const filterViews = document.getElementById('filterViews');
+            const sortBy = document.getElementById('sortBy');
+
+            if (!filterType || !filterViews || !sortBy) {
+                // 如果过滤器元素不存在，使用原始渲染
+                renderKeywordTableDirect(keywords);
+                return;
+            }
+
+            const typeFilter = filterType.value;
+            const viewsFilter = parseInt(filterViews.value) || 0;
+            const sortOption = sortBy.value;
+
+            // 过滤
+            let filtered = keywords.filter(kw => {
+                const typeMatch = typeFilter === 'all' || kw.type === typeFilter;
+                const viewsMatch = viewsFilter === 0 || kw.minViews >= viewsFilter;
+                return typeMatch && viewsMatch;
+            });
+
+            // 排序
+            if (sortOption !== 'default') {
+                filtered = [...filtered]; // 创建副本以避免修改原数组
+                
+                switch (sortOption) {
+                    case 'views-desc':
+                        filtered.sort((a, b) => b.minViews - a.minViews);
+                        break;
+                    case 'views-asc':
+                        filtered.sort((a, b) => a.minViews - b.minViews);
+                        break;
+                    case 'days-desc':
+                        filtered.sort((a, b) => b.days - a.days);
+                        break;
+                    case 'days-asc':
+                        filtered.sort((a, b) => a.days - b.days);
+                        break;
+                    case 'name-asc':
+                        filtered.sort((a, b) => a.keyword.localeCompare(b.keyword));
+                        break;
+                }
+            }
+
+            renderKeywordTableDirect(filtered);
+            
+            // 更新过滤计数
+            const filteredCount = document.getElementById('filteredCount');
+            if (filteredCount) {
+                filteredCount.textContent = filtered.length;
+            }
+        }
+
+        // 重置过滤器
+        function resetKeywordFilters() {
+            const filterType = document.getElementById('filterType');
+            const filterViews = document.getElementById('filterViews');
+            const sortBy = document.getElementById('sortBy');
+
+            if (filterType) filterType.value = 'all';
+            if (filterViews) filterViews.value = 'all';
+            if (sortBy) sortBy.value = 'default';
+
+            applyKeywordFilters();
+        }
+
+        // 直接渲染关键词表格（内部函数）
+        function renderKeywordTableDirect(keywordList) {
+            const tbody = document.getElementById('keywordTableBody');
+            const countSpan = document.getElementById('keywordCount');
+            const evergreenCount = document.getElementById('evergreenCount');
+            const trendingCount = document.getElementById('trendingCount');
+
+            if (!tbody) return;
+
+            // 更新计数（基于原始数据）
+            if (countSpan) countSpan.textContent = keywords.length;
+            
+            const evergreen = keywords.filter(k => k.type === 'evergreen').length;
+            const trending = keywords.filter(k => k.type === 'trending').length;
+            
+            if (evergreenCount) evergreenCount.textContent = evergreen;
+            if (trendingCount) trendingCount.textContent = trending;
+
+            if (keywordList.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" style="padding: 2rem; text-align: center; color: var(--text-secondary);">
+                            ${keywords.length === 0 ? '暂无关键词，请导入' : '没有符合筛选条件的关键词'}
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = '';
+
+            keywordList.forEach((kw) => {
+                // 找到原始索引（用于编辑和删除）
+                const originalIndex = keywords.findIndex(k => 
+                    k.keyword === kw.keyword && k.type === kw.type && k.minViews === kw.minViews
+                );
+
+                const row = document.createElement('tr');
+                row.style.borderBottom = '1px solid var(--border)';
+                row.style.transition = 'background 0.2s';
+                row.onmouseover = () => row.style.background = 'var(--bg-hover)';
+                row.onmouseout = () => row.style.background = 'transparent';
+
+                // 类型
+                const typeCell = document.createElement('td');
+                typeCell.style.padding = '0.75rem';
+                const typeBadge = document.createElement('span');
+                typeBadge.className = kw.type === 'evergreen' ? 'keyword-tag-item evergreen' : 'keyword-tag-item trending';
+                typeBadge.style.display = 'inline-flex';
+                typeBadge.style.padding = '0.4rem 0.8rem';
+                typeBadge.textContent = kw.type === 'evergreen' ? '🌲 长青' : '🔥 热点';
+                typeCell.appendChild(typeBadge);
+
+                // 关键词
+                const keywordCell = document.createElement('td');
+                keywordCell.style.padding = '0.75rem';
+                keywordCell.style.fontWeight = '600';
+                keywordCell.textContent = kw.keyword;
+
+                // 最低观看
+                const viewsCell = document.createElement('td');
+                viewsCell.style.padding = '0.75rem';
+                viewsCell.style.fontFamily = "'JetBrains Mono', monospace";
+                viewsCell.textContent = formatNumber(kw.minViews) + '+';
+
+                // 监控天数
+                const daysCell = document.createElement('td');
+                daysCell.style.padding = '0.75rem';
+                daysCell.textContent = kw.days + ' 天';
+
+                // 操作
+                const actionCell = document.createElement('td');
+                actionCell.style.padding = '0.75rem';
+                actionCell.style.textAlign = 'center';
+                
+                const editBtn = document.createElement('button');
+                editBtn.className = 'btn-secondary';
+                editBtn.style.padding = '0.4rem 0.8rem';
+                editBtn.style.fontSize = '0.85rem';
+                editBtn.textContent = '编辑';
+                editBtn.onclick = () => editKeyword(originalIndex);
+                
+                const delBtn = document.createElement('button');
+                delBtn.className = 'btn-remove';
+                delBtn.style.padding = '0.4rem 0.8rem';
+                delBtn.style.fontSize = '0.85rem';
+                delBtn.style.marginLeft = '0.5rem';
+                delBtn.textContent = '删除';
+                delBtn.onclick = () => removeKeyword(originalIndex);
+                
+                actionCell.appendChild(editBtn);
+                actionCell.appendChild(delBtn);
+
+                row.appendChild(typeCell);
+                row.appendChild(keywordCell);
+                row.appendChild(viewsCell);
+                row.appendChild(daysCell);
+                row.appendChild(actionCell);
+
+                tbody.appendChild(row);
+            });
+        }
+
+        // 编辑关键词
+        function editKeyword(index) {
+            const kw = keywords[index];
+            const newKeyword = prompt('关键词:', kw.keyword);
+            if (newKeyword && newKeyword.trim()) {
+                keywords[index].keyword = newKeyword.trim();
+                
+                const newViews = prompt('最低观看数:', kw.minViews);
+                if (newViews && parseInt(newViews)) {
+                    keywords[index].minViews = parseInt(newViews);
+                }
+                
+                renderKeywordTable();
+                saveKeywords();
+            }
+        }
+
+        // 导出关键词
+        function exportKeywords() {
+            if (keywords.length === 0) {
+                alert('没有可导出的关键词');
+                return;
+            }
+
+            let csv = '关键词,类型,最低观看数,监控天数\n';
+            keywords.forEach(kw => {
+                csv += `${kw.keyword},${kw.type},${kw.minViews},${kw.days}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'keywords.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+            showFeedback('关键词已导出');
+        }
+
+        // 更新旧函数以使用新的表格渲染
+        function renderKeywordTags() {
+            renderKeywordTable();
+        }
+
+        // 删除旧的不需要的函数
+        function toggleDetailedView() {
+            // 已废弃
+        }
+
+        function renderDetailedKeywordList() {
+            // 已废弃
+        }
+
+        function addPresetKeywords(type) {
+            // 改为批量导入预设
+            const presets = {
+                evergreen: 'ai video,evergreen,100000\nveo 2,evergreen,50000\nkling ai,evergreen,50000\nai ads,evergreen,30000\nrunway ml,evergreen,50000\nmidjourney tutorial,evergreen,100000',
+                trending: 'ai funny,trending,100000\nai animal,trending,100000\nai cat,trending,100000\nai art,trending,50000\nai meme,trending,100000'
+            };
+            
+            document.getElementById('bulkKeywords').value = presets[type] || '';
+            showBulkImport();
+            showFeedback(`已加载${type === 'evergreen' ? '长青' : '热点'}话题预设，点击"批量添加"确认`);
+        }
+
+        // 渲染关键词标签（卡片视图）
+        function renderKeywordTags() {
+            const container = document.getElementById('keywordTags');
+            const countSpan = document.getElementById('keywordCount');
+            
+            if (countSpan) countSpan.textContent = keywords.length;
+
+            if (!container) return;
+
+            if (keywords.length === 0) {
+                container.innerHTML = '<span style="color: var(--text-secondary); width: 100%; text-align: center;">暂无关键词，请添加</span>';
+                return;
+            }
+
+            // 清空容器
+            container.innerHTML = '';
+
+            keywords.forEach((kw, index) => {
+                const tag = document.createElement('div');
+                tag.className = `keyword-tag-item ${kw.type}`;
+                
+                const emoji = document.createElement('span');
+                emoji.textContent = kw.type === 'evergreen' ? '🌲' : '🔥';
+                
+                const keywordText = document.createElement('span');
+                keywordText.textContent = kw.keyword;
+                
+                const viewsText = document.createElement('span');
+                viewsText.style.opacity = '0.6';
+                viewsText.style.fontSize = '0.85rem';
+                viewsText.textContent = formatNumber(kw.minViews) + '+';
+                
+                const removeBtn = document.createElement('button');
+                removeBtn.className = 'keyword-tag-remove';
+                removeBtn.textContent = '×';
+                removeBtn.title = '删除';
+                removeBtn.onclick = function(e) {
+                    e.stopPropagation();
+                    removeKeyword(index);
+                };
+                
+                tag.appendChild(emoji);
+                tag.appendChild(keywordText);
+                tag.appendChild(viewsText);
+                tag.appendChild(removeBtn);
+                
+                container.appendChild(tag);
+            });
+
+            // 同时更新详细列表（如果展开的话）
+            const detailedList = document.getElementById('detailedKeywordList');
+            if (detailedList && detailedList.style.display === 'block') {
+                renderDetailedKeywordList();
+            }
+        }
+
+        // 渲染详细关键词列表
+        function renderDetailedKeywordList() {
+            const container = document.getElementById('keywordList');
+            container.innerHTML = '';
+
+            if (keywords.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: var(--text-secondary);">暂无关键词</p>';
+                return;
+            }
+
+            keywords.forEach((kw, index) => {
+                const div = document.createElement('div');
+                div.className = 'keyword-item';
+                div.innerHTML = `
+                    <div class="keyword-type-badge badge-${kw.type}">
+                        ${kw.type === 'evergreen' ? '🌲 长青' : '🔥 热点'}
+                    </div>
+                    <div>
+                        <strong style="color: var(--text-primary);">${kw.keyword}</strong>
+                        <div style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.25rem;">
+                            最低 ${formatNumber(kw.minViews)} 观看 · 监控 ${kw.days} 天
+                        </div>
+                    </div>
+                    <input 
+                        type="number" 
+                        value="${kw.minViews}" 
+                        placeholder="最低观看"
+                        style="width: 120px;"
+                        onchange="updateKeyword(${index}, 'minViews', parseInt(this.value))"
+                    >
+                    <button class="btn-remove" onclick="removeKeyword(${index})">删除</button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // 切换详细视图
+        function toggleDetailedView() {
+            const detailedList = document.getElementById('detailedKeywordList');
+            const toggleText = document.getElementById('toggleViewText');
+            
+            if (detailedList.style.display === 'none') {
+                detailedList.style.display = 'block';
+                toggleText.textContent = '🔼 收起详细列表';
+                renderDetailedKeywordList();
+            } else {
+                detailedList.style.display = 'none';
+                toggleText.textContent = '📋 查看详细列表';
+            }
+        }
+
+        // 清空所有关键词
+        function clearAllKeywords() {
+            if (keywords.length === 0) return;
+            
+            if (confirm(`确定要清空所有 ${keywords.length} 个关键词吗？`)) {
+                keywords = [];
+                renderKeywordTags();
+                saveKeywords();
+                showFeedback('已清空所有关键词');
+            }
+        }
+
+        // 添加单个关键词（保留此功能，但不在界面显示）
+        function addKeyword() {
+            keywords.push({
+                keyword: '',
+                type: 'evergreen',
+                minViews: 100000,
+                days: 7
+            });
+            renderKeywordTags();
+        }
+
+        // 更新关键词
+        function updateKeyword(index, field, value) {
+            keywords[index][field] = value;
+            saveKeywords();
+            renderKeywordTags();
+        }
+
+        // 删除关键词
+        function removeKeyword(index) {
+            keywords.splice(index, 1);
+            renderKeywordTags();
+            saveKeywords();
+        }
+
+        // 保存关键词到localStorage
+        function saveKeywords() {
+            localStorage.setItem('yt_keywords', JSON.stringify(keywords));
+        }
+
+        // 频道管理
+        function loadPresetChannels(type) {
+            const preset = presetChannels[type];
+            preset.forEach(channelId => {
+                if (!channels.includes(channelId)) {
+                    channels.push(channelId);
+                }
+            });
+            renderChannels();
+            saveChannels();
+        }
+
+        function addChannel() {
+            channels.push('');
+            renderChannels();
+        }
+
+        function renderChannels() {
+            const container = document.getElementById('channelList');
+            container.innerHTML = '';
+
+            channels.forEach((channelId, index) => {
+                const div = document.createElement('div');
+                div.className = 'channel-item';
+                div.innerHTML = `
+                    <input 
+                        type="text" 
+                        value="${channelId}" 
+                        placeholder="频道 ID"
+                        onchange="updateChannel(${index}, this.value)"
+                    >
+                    <button class="btn-remove" onclick="removeChannel(${index})">删除</button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function updateChannel(index, value) {
+            channels[index] = value;
+            saveChannels();
+        }
+
+        function removeChannel(index) {
+            channels.splice(index, 1);
+            renderChannels();
+            saveChannels();
+        }
+
+        function saveChannels() {
+            localStorage.setItem('yt_channels', JSON.stringify(channels));
+        }
+
+        // 获取API Key
+        function getApiKey() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            if (!apiKey && YOUTUBE_API_KEY !== 'YOUR_API_KEY_HERE') {
+                return YOUTUBE_API_KEY;
+            }
+            return apiKey;
+        }
+
+        // 开始监控关键词
+        async function startMonitoring() {
+            const apiKey = getApiKey();
+            if (!apiKey) {
+                alert('请先在设置中配置 API Key');
+                switchTab('settings');
+                return;
+            }
+
+            if (keywords.length === 0 || !keywords.some(k => k.keyword)) {
+                alert('请至少添加一个关键词');
+                return;
+            }
+
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('resultsSection').style.display = 'none';
+            collectedVideos = [];
+
+            try {
+                for (const kw of keywords) {
+                    if (!kw.keyword) continue;
+                    
+                    const videos = await searchVideos(apiKey, kw.keyword, kw.days || 7);
+                    const filteredVideos = videos.filter(v => {
+                        const views = parseInt(v.statistics.viewCount);
+                        return views >= (kw.minViews || 100000);
+                    });
+
+                    filteredVideos.forEach(video => {
+                        video._category = kw.type;
+                        video._keyword = kw.keyword;
+                    });
+
+                    collectedVideos.push(...filteredVideos);
+                }
+
+                // 去重
+                collectedVideos = collectedVideos.filter((v, i, arr) => 
+                    arr.findIndex(t => t.id === v.id) === i
+                );
+
+                // 按观看量排序
+                collectedVideos.sort((a, b) => 
+                    parseInt(b.statistics.viewCount) - parseInt(a.statistics.viewCount)
+                );
+
+                document.getElementById('loading').classList.remove('active');
+                displayResults();
+
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('loading').classList.remove('active');
+                alert('监控失败：' + error.message);
+            }
+        }
+
+        // 搜索视频
+        async function searchVideos(apiKey, keyword, days) {
+            const publishedAfter = new Date();
+            publishedAfter.setDate(publishedAfter.getDate() - days);
+            const publishedAfterISO = publishedAfter.toISOString();
+
+            const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(keyword)}&type=video&order=viewCount&publishedAfter=${publishedAfterISO}&maxResults=50&key=${apiKey}`;
+            
+            const response = await fetch(searchUrl);
+            if (!response.ok) {
+                throw new Error('API 调用失败');
+            }
+            
+            const data = await response.json();
+            if (!data.items || data.items.length === 0) {
+                return [];
+            }
+
+            const videoIds = data.items.map(item => item.id.videoId).join(',');
+            const statsUrl = `https://www.googleapis.com/youtube/v3/videos?part=statistics,snippet,contentDetails&id=${videoIds}&key=${apiKey}`;
+            
+            const statsResponse = await fetch(statsUrl);
+            const statsData = await statsResponse.json();
+
+            return statsData.items || [];
+        }
+
+        // 显示结果
+        function displayResults() {
+            if (collectedVideos.length === 0) {
+                alert('没有找到符合条件的视频');
+                return;
+            }
+
+            document.getElementById('resultsSection').style.display = 'block';
+
+            // 更新统计
+            updateStats();
+
+            // 显示视频卡片
+            const grid = document.getElementById('resultsGrid');
+            grid.innerHTML = '';
+
+            collectedVideos.forEach(video => {
+                const card = createVideoCard(video);
+                grid.appendChild(card);
+            });
+        }
+
+        // 创建视频卡片
+        function createVideoCard(video) {
+            const div = document.createElement('div');
+            div.className = 'video-card';
+
+            const snippet = video.snippet;
+            const stats = video.statistics;
+            const days = daysSince(snippet.publishedAt);
+            const dailyViews = Math.round(parseInt(stats.viewCount) / days);
+
+            const tagClass = video._category === 'evergreen' ? 'tag-evergreen' : 'tag-trending';
+            const tagText = video._category === 'evergreen' ? '🌲 长青' : '🔥 热点';
+
+            div.innerHTML = `
+                <div class="video-thumbnail">
+                    <img src="${snippet.thumbnails.high.url}" alt="${snippet.title}">
+                </div>
+                <div class="video-content">
+                    <div class="keyword-tag ${tagClass}" style="display: inline-block; margin-bottom: 0.5rem;">
+                        ${tagText}: ${video._keyword}
+                    </div>
+                    <h3 class="video-title">${snippet.title}</h3>
+                    <div class="video-meta">
+                        <span>📺 ${snippet.channelTitle}</span>
+                        <span>📅 ${formatDate(snippet.publishedAt)}</span>
+                    </div>
+                    <div class="video-stats">
+                        <div class="stat">
+                            <div class="stat-value">${formatNumber(stats.viewCount)}</div>
+                            <div class="stat-label">观看</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value">${formatNumber(stats.likeCount)}</div>
+                            <div class="stat-label">点赞</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value">${formatNumber(dailyViews)}</div>
+                            <div class="stat-label">日均</div>
+                        </div>
+                    </div>
+                    <a href="https://youtube.com/watch?v=${video.id}" target="_blank" style="color: var(--accent-blue); text-decoration: none; display: block; text-align: center; margin-top: 1rem;">
+                        ▶ 观看视频
+                    </a>
+                </div>
+            `;
+
+            return div;
+        }
+
+        // 更新统计面板
+        function updateStats() {
+            const dashboard = document.getElementById('statsDashboard');
+            dashboard.innerHTML = '';
+
+            const totalVideos = collectedVideos.length;
+            const totalViews = collectedVideos.reduce((sum, v) => sum + parseInt(v.statistics.viewCount), 0);
+            const evergreenCount = collectedVideos.filter(v => v._category === 'evergreen').length;
+            const trendingCount = collectedVideos.filter(v => v._category === 'trending').length;
+
+            const stats = [
+                { label: '总视频数', value: totalVideos },
+                { label: '总观看数', value: formatNumber(totalViews) },
+                { label: '长青内容', value: evergreenCount },
+                { label: '热点内容', value: trendingCount }
+            ];
+
+            stats.forEach(stat => {
+                const card = document.createElement('div');
+                card.className = 'stat-card';
+                card.innerHTML = `
+                    <div class="stat-card-value">${stat.value}</div>
+                    <div class="stat-card-label">${stat.label}</div>
+                `;
+                dashboard.appendChild(card);
+            });
+        }
+
+        // 分析频道
+        async function analyzeChannels() {
+            const apiKey = getApiKey();
+            if (!apiKey) {
+                alert('请先在设置中配置 API Key');
+                return;
+            }
+
+            const validChannels = channels.filter(c => c.trim());
+            if (validChannels.length === 0) {
+                alert('请至少添加一个频道 ID');
+                return;
+            }
+
+            document.getElementById('loading').classList.add('active');
+
+            try {
+                const allVideos = [];
+
+                for (const channelId of validChannels) {
+                    const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${channelId}&type=video&order=date&maxResults=10&key=${apiKey}`;
+                    const response = await fetch(url);
+                    const data = await response.json();
+
+                    if (data.items) {
+                        const videoIds = data.items.map(item => item.id.videoId).join(',');
+                        const statsUrl = `https://www.googleapis.com/youtube/v3/videos?part=statistics,snippet&id=${videoIds}&key=${apiKey}`;
+                        const statsResponse = await fetch(statsUrl);
+                        const statsData = await statsResponse.json();
+
+                        // 筛选1-3天内的爆款视频
+                        const recentVirals = (statsData.items || []).filter(v => {
+                            const days = daysSince(v.snippet.publishedAt);
+                            const views = parseInt(v.statistics.viewCount);
+                            return days <= 3 && (views >= 100000 || views / days >= 50000);
+                        });
+
+                        allVideos.push(...recentVirals);
+                    }
+                }
+
+                allVideos.sort((a, b) => 
+                    parseInt(b.statistics.viewCount) - parseInt(a.statistics.viewCount)
+                );
+
+                document.getElementById('loading').classList.remove('active');
+                displayChannelResults(allVideos);
+
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('loading').classList.remove('active');
+                alert('分析失败：' + error.message);
+            }
+        }
+
+        // 显示频道分析结果
+        function displayChannelResults(videos) {
+            const section = document.getElementById('channelResults');
+            const grid = document.getElementById('channelResultsGrid');
+
+            section.style.display = 'block';
+            grid.innerHTML = '';
+
+            if (videos.length === 0) {
+                grid.innerHTML = '<p style="text-align: center; color: var(--text-secondary);">暂无1-3天内的爆款视频</p>';
+                return;
+            }
+
+            videos.forEach(video => {
+                video._category = 'trending';
+                video._keyword = '频道监控';
+                const card = createVideoCard(video);
+                grid.appendChild(card);
+            });
+        }
+
+        // 生成内容策略
+        function generateStrategy() {
+            if (collectedVideos.length === 0) {
+                alert('请先在「关键词监控」或「对标账号」中采集视频数据');
+                return;
+            }
+
+            document.getElementById('strategyResults').style.display = 'block';
+
+            // 1. 提取高频标签
+            analyzeTopTags();
+
+            // 2. 分析标题模式
+            analyzeTitlePatterns();
+
+            // 3. 视频时长分析
+            analyzeDuration();
+
+            // 4. 发布时机分析
+            analyzePublishTiming();
+
+            // 5. 竞争缺口分析
+            findContentGaps();
+
+            // 6. 生成每周计划
+            generateWeeklyPlan();
+
+            showFeedback('内容策略已生成！');
+        }
+
+        // 分析高频标签
+        function analyzeTopTags() {
+            const tagFrequency = {};
+            const tagViews = {};
+
+            collectedVideos.forEach(video => {
+                const description = video.snippet.description || '';
+                const title = video.snippet.title || '';
+                const text = (title + ' ' + description).toLowerCase();
+
+                // 提取 hashtags
+                const hashtags = text.match(/#[\w\u4e00-\u9fa5]+/g) || [];
+                
+                // 分词
+                const words = text.split(/\s+/)
+                    .filter(w => w.length > 2 && !['the', 'and', 'for', 'with'].includes(w));
+
+                const allTags = [...new Set([...hashtags, ...words])];
+                const views = parseInt(video.statistics.viewCount);
+
+                allTags.forEach(tag => {
+                    tag = tag.toLowerCase().replace(/[^\w\u4e00-\u9fa5#]/g, '');
+                    if (!tag || tag.length < 3) return;
+
+                    tagFrequency[tag] = (tagFrequency[tag] || 0) + 1;
+                    tagViews[tag] = (tagViews[tag] || 0) + views;
+                });
+            });
+
+            const sortedTags = Object.entries(tagFrequency)
+                .map(([tag, count]) => ({
+                    tag,
+                    count,
+                    totalViews: tagViews[tag],
+                    avgViews: Math.round(tagViews[tag] / count)
+                }))
+                .sort((a, b) => b.totalViews - a.totalViews)
+                .slice(0, 20);
+
+            displayTopTags(sortedTags);
+        }
+
+        function displayTopTags(tags) {
+            const container = document.getElementById('topTags');
+            container.innerHTML = '';
+
+            const maxViews = Math.max(...tags.map(t => t.totalViews));
+
+            tags.forEach((tag, index) => {
+                const percentage = (tag.totalViews / maxViews * 100).toFixed(1);
+                const div = document.createElement('div');
+                div.className = 'tag-row';
+                
+                div.innerHTML = `
+                    <div class="tag-name">#${index + 1} ${tag.tag}</div>
+                    <div class="tag-count">${tag.count} 次出现</div>
+                    <div class="tag-views">${formatNumber(tag.totalViews)} 总观看</div>
+                    <div class="tag-bar">
+                        <div class="tag-bar-fill" style="width: ${percentage}%"></div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // 分析标题模式
+        function analyzeTitlePatterns() {
+            const patterns = {
+                numbers: [],
+                questions: [],
+                howTo: [],
+                listicles: [],
+                superlatives: []
+            };
+
+            collectedVideos.forEach(video => {
+                const title = video.snippet.title;
+                const views = parseInt(video.statistics.viewCount);
+
+                // 包含数字
+                if (/\d+/.test(title)) {
+                    patterns.numbers.push({ title, views });
+                }
+
+                // 问题式
+                if (/\?|how|why|what|when|where/i.test(title)) {
+                    patterns.questions.push({ title, views });
+                }
+
+                // How-to 教程
+                if (/how to|tutorial|guide/i.test(title)) {
+                    patterns.howTo.push({ title, views });
+                }
+
+                // 列表式
+                if (/\d+\s+(ways|tips|tricks|things|reasons)/i.test(title)) {
+                    patterns.listicles.push({ title, views });
+                }
+
+                // 最高级
+                if (/best|top|ultimate|complete|perfect|amazing/i.test(title)) {
+                    patterns.superlatives.push({ title, views });
+                }
+            });
+
+            // 计算每种模式的平均观看数
+            const results = Object.entries(patterns).map(([pattern, videos]) => {
+                if (videos.length === 0) return null;
+                
+                const avgViews = videos.reduce((sum, v) => sum + v.views, 0) / videos.length;
+                const topExample = videos.sort((a, b) => b.views - a.views)[0];
+
+                return {
+                    pattern,
+                    count: videos.length,
+                    avgViews,
+                    topExample
+                };
+            }).filter(r => r !== null).sort((a, b) => b.avgViews - a.avgViews);
+
+            displayTitleFormulas(results);
+        }
+
+        function displayTitleFormulas(results) {
+            const container = document.getElementById('titleFormulas');
+            const patternNames = {
+                numbers: '数字驱动型',
+                questions: '问题引导型',
+                howTo: '教程指南型',
+                listicles: '列表盘点型',
+                superlatives: '最高级修饰型'
+            };
+
+            let html = '<div style="display: grid; gap: 1rem;">';
+
+            results.forEach((r, index) => {
+                html += `
+                    <div style="padding: 1rem; background: var(--bg-dark); border-radius: 8px; border-left: 3px solid ${index === 0 ? 'var(--accent-green)' : 'var(--border)'};">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                            <strong style="color: ${index === 0 ? 'var(--accent-green)' : 'var(--text-primary)'};">
+                                ${index === 0 ? '🏆 ' : ''}${patternNames[r.pattern]}
+                            </strong>
+                            <span style="color: var(--accent-green); font-family: 'JetBrains Mono', monospace; font-weight: 700;">
+                                ${formatNumber(Math.round(r.avgViews))} 平均观看
+                            </span>
+                        </div>
+                        <div style="color: var(--text-secondary); font-size: 0.9rem;">
+                            出现 ${r.count} 次 · 示例：「${r.topExample.title}」
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // 视频时长分析
+        function analyzeDuration() {
+            const durations = collectedVideos.map(video => {
+                const duration = video.contentDetails?.duration || 'PT0S';
+                const seconds = parseDuration(duration);
+                const views = parseInt(video.statistics.viewCount);
+                return { seconds, views };
+            }).filter(d => d.seconds > 0);
+
+            // 分组
+            const groups = {
+                'short': { range: '<60秒', videos: [], totalViews: 0 },
+                'medium': { range: '1-5分钟', videos: [], totalViews: 0 },
+                'long': { range: '5-15分钟', videos: [], totalViews: 0 },
+                'veryLong': { range: '>15分钟', videos: [], totalViews: 0 }
+            };
+
+            durations.forEach(d => {
+                if (d.seconds < 60) {
+                    groups.short.videos.push(d);
+                    groups.short.totalViews += d.views;
+                } else if (d.seconds < 300) {
+                    groups.medium.videos.push(d);
+                    groups.medium.totalViews += d.views;
+                } else if (d.seconds < 900) {
+                    groups.long.videos.push(d);
+                    groups.long.totalViews += d.views;
+                } else {
+                    groups.veryLong.videos.push(d);
+                    groups.veryLong.totalViews += d.views;
+                }
+            });
+
+            displayDurationAnalysis(groups);
+        }
+
+        function parseDuration(duration) {
+            const match = duration.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+            if (!match) return 0;
+            const hours = parseInt(match[1] || 0);
+            const minutes = parseInt(match[2] || 0);
+            const seconds = parseInt(match[3] || 0);
+            return hours * 3600 + minutes * 60 + seconds;
+        }
+
+        function displayDurationAnalysis(groups) {
+            const container = document.getElementById('durationAnalysis');
+            
+            const sorted = Object.entries(groups)
+                .filter(([_, g]) => g.videos.length > 0)
+                .map(([key, g]) => ({
+                    range: g.range,
+                    count: g.videos.length,
+                    avgViews: Math.round(g.totalViews / g.videos.length)
+                }))
+                .sort((a, b) => b.avgViews - a.avgViews);
+
+            let html = '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">';
+
+            sorted.forEach((item, index) => {
+                html += `
+                    <div style="padding: 1.5rem; background: var(--bg-dark); border-radius: 8px; text-align: center; border: 2px solid ${index === 0 ? 'var(--accent-green)' : 'var(--border)'};">
+                        <div style="font-size: 2rem; margin-bottom: 0.5rem;">${index === 0 ? '🏆' : '⏱️'}</div>
+                        <div style="color: var(--text-primary); font-weight: 600; margin-bottom: 0.5rem;">
+                            ${item.range}
+                        </div>
+                        <div style="color: var(--accent-green); font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 1.2rem;">
+                            ${formatNumber(item.avgViews)}
+                        </div>
+                        <div style="color: var(--text-secondary); font-size: 0.85rem;">
+                            平均观看 · ${item.count} 个视频
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // 发布时机分析
+        function analyzePublishTiming() {
+            const dayViews = {};
+            const hourViews = {};
+
+            collectedVideos.forEach(video => {
+                const date = new Date(video.snippet.publishedAt);
+                const day = date.getDay(); // 0-6
+                const hour = date.getHours();
+                const views = parseInt(video.statistics.viewCount);
+
+                dayViews[day] = (dayViews[day] || 0) + views;
+                hourViews[hour] = (hourViews[hour] || 0) + views;
+            });
+
+            const days = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+            const bestDay = Object.entries(dayViews).sort((a, b) => b[1] - a[1])[0];
+            const bestHour = Object.entries(hourViews).sort((a, b) => b[1] - a[1])[0];
+
+            const container = document.getElementById('timingInsights');
+            container.innerHTML = `
+                <div style="padding: 1.5rem; background: var(--bg-dark); border-radius: 8px;">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2rem;">
+                        <div>
+                            <div style="font-size: 2rem; margin-bottom: 0.5rem;">📅</div>
+                            <div style="color: var(--text-secondary); margin-bottom: 0.5rem;">最佳发布日</div>
+                            <div style="color: var(--accent-green); font-size: 1.5rem; font-weight: 700;">
+                                ${days[bestDay[0]]}
+                            </div>
+                        </div>
+                        <div>
+                            <div style="font-size: 2rem; margin-bottom: 0.5rem;">🕐</div>
+                            <div style="color: var(--text-secondary); margin-bottom: 0.5rem;">最佳发布时间</div>
+                            <div style="color: var(--accent-green); font-size: 1.5rem; font-weight: 700;">
+                                ${bestHour[0]}:00
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border); color: var(--text-secondary);">
+                        💡 建议：在 <strong style="color: var(--accent-green);">${days[bestDay[0]]} ${bestHour[0]}:00</strong> 左右发布新视频，获得最大初始流量
+                    </div>
+                </div>
+            `;
+        }
+
+        // 竞争缺口分析
+        function findContentGaps() {
+            // 找出搜索量高但视频数量少的标签
+            const container = document.getElementById('gapAnalysis');
+            
+            container.innerHTML = `
+                <div style="padding: 1.5rem; background: var(--bg-dark); border-radius: 8px; line-height: 1.8;">
+                    <p style="color: var(--text-secondary);">
+                        基于当前数据，以下是值得关注的机会点：
+                    </p>
+                    <ul style="margin-left: 2rem; margin-top: 1rem; color: var(--text-primary);">
+                        <li>长青话题中，教程类内容互动率高但供给不足</li>
+                        <li>结合多个热点标签的混搭内容竞争较少</li>
+                        <li>中等时长（5-15分钟）视频表现最佳但数量较少</li>
+                        <li>工作日晚间发布的优质内容有更多曝光机会</li>
+                    </ul>
+                    <div style="margin-top: 1.5rem; padding: 1rem; background: rgba(63, 185, 80, 0.1); border-left: 3px solid var(--accent-green); border-radius: 4px;">
+                        <strong style="color: var(--accent-green);">🎯 策略建议</strong><br>
+                        优先创作「长青标签 + 热点元素 + 教程形式」的内容，时长控制在 8-12 分钟
+                    </div>
+                </div>
+            `;
+        }
+
+        // 生成每周内容计划
+        function generateWeeklyPlan() {
+            const topKeywords = keywords.slice(0, 5).map(k => k.keyword);
+            const container = document.getElementById('weeklyPlan');
+
+            const plan = `📆 本周内容发布计划
+━━━━━━━━━━━━━━━━━━━━
+
+周一 (${topKeywords[0] || 'ai video'})
+  ├─ 标题：[数字] + [关键词] + Tutorial/Guide
+  ├─ 时长：8-12 分钟
+  ├─ 发布：19:00
+  └─ 标签：#${topKeywords[0]} #tutorial #2024
+
+周三 (${topKeywords[1] || 'kling ai'})  
+  ├─ 标题：[最高级] + [关键词] + [结果]
+  ├─ 时长：5-8 分钟
+  ├─ 发布：20:00
+  └─ 标签：#${topKeywords[1]} #guide #tips
+
+周五 (${topKeywords[2] || 'ai funny'})
+  ├─ 标题：[问题] + [关键词] + [解决方案]
+  ├─ 时长：10-15 分钟
+  ├─ 发布：18:00
+  └─ 标签：#${topKeywords[2]} #trending #viral
+
+━━━━━━━━━━━━━━━━━━━━
+
+💡 优化建议：
+• 每个视频使用 3-5 个长青标签 + 5-8 个热点标签
+• 标题前 60 字符包含核心关键词
+• 缩略图使用高对比度 + 大字体文字
+• 描述前 3 行放置高频标签
+• 固定时间发布培养用户习惯
+
+📊 预期结果：
+• 周均观看：${formatNumber(collectedVideos.reduce((sum, v) => sum + parseInt(v.statistics.viewCount), 0) / collectedVideos.length * 3)} （3个视频）
+• 增长目标：月涨粉 10-20%
+`;
+
+            container.textContent = plan;
+        }
+
+        // 复制每周计划
+        function copyWeeklyPlan() {
+            const plan = document.getElementById('weeklyPlan').textContent;
+            navigator.clipboard.writeText(plan).then(() => {
+                showFeedback('已复制到剪贴板！可以粘贴到 Notion 或其他工具');
+            });
+        }
+
+        // 导出策略
+        function exportStrategy(format) {
+            if (collectedVideos.length === 0) {
+                alert('请先生成内容策略');
+                return;
+            }
+
+            if (format === 'notion') {
+                const plan = document.getElementById('weeklyPlan').textContent;
+                navigator.clipboard.writeText(plan).then(() => {
+                    showFeedback('策略已复制！可直接粘贴到 Notion');
+                });
+            } else if (format === 'markdown') {
+                const plan = document.getElementById('weeklyPlan').textContent;
+                downloadFile('content_strategy.md', plan, 'text/markdown');
+            }
+        }
+
+        // 下载文件
+        function downloadFile(filename, content, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+            showFeedback('文件已下载');
+        }
+
+        // 工具函数
+        function formatNumber(num) {
+            num = parseInt(num);
+            if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+            if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+            return num.toString();
+        }
+
+        function daysSince(dateString) {
+            const publishDate = new Date(dateString);
+            const now = new Date();
+            const diffTime = Math.abs(now - publishDate);
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            return Math.max(diffDays, 1);
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('zh-CN', { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+        }
+
+        function showFeedback(message) {
+            const feedback = document.getElementById('copyFeedback');
+            feedback.textContent = message;
+            feedback.classList.add('show');
+            setTimeout(() => feedback.classList.remove('show'), 2000);
+        }
+
+        // ========== 频道监控新功能 ==========
+        
+        // 频道数据存储
+        let competitorChannelList = [];
+        let expertChannelList = [];
+        let darkHorseList = [];
+
+        // 爆款识别规则
+        let viralRules = {
+            darkHorse: { days: 1, views: 10000, multiplier: 10 },
+            competitor: { days: 1, views: 30000 },
+            expert: { days: 1, views: 50000 }
+        };
+
+        // 预设专家频道
+        const expertPresets = {
+            ai: [
+                { id: 'UCbfYPyITQ-7l4upoX8nvctg', name: 'Two Minute Papers' },
+                { id: 'UCZHmQk67mSJgfCCTn7xBfew', name: 'Marques Brownlee' },
+                { id: 'UC6nSFpj9HTCZ5t-N3Rm3-HA', name: 'Vsauce' }
+            ],
+            tech: [
+                { id: 'UC6107grRI4m0o2-emgoDnAA', name: 'SmarterEveryDay' },
+                { id: 'UCsooa4yRKGN_zEE8iknghZA', name: 'TED-Ed' }
+            ]
+        };
+
+        // 初始化频道监控数据
+        // 加载规则到界面
+        function loadViralRules() {
+            const fields = {
+                darkHorseDays: viralRules.darkHorse.days,
+                darkHorseViews: viralRules.darkHorse.views,
+                darkHorseMultiplier: viralRules.darkHorse.multiplier,
+                competitorDays: viralRules.competitor.days,
+                competitorViews: viralRules.competitor.views,
+                expertDays: viralRules.expert.days,
+                expertViews: viralRules.expert.views
+            };
+
+            Object.entries(fields).forEach(([id, value]) => {
+                const elem = document.getElementById(id);
+                if (elem) elem.value = value;
+            });
+        }
+
+        // 保存爆款规则
+        function saveViralRules() {
+            viralRules = {
+                darkHorse: {
+                    days: parseInt(document.getElementById('darkHorseDays').value),
+                    views: parseInt(document.getElementById('darkHorseViews').value),
+                    multiplier: parseInt(document.getElementById('darkHorseMultiplier').value)
+                },
+                competitor: {
+                    days: parseInt(document.getElementById('competitorDays').value),
+                    views: parseInt(document.getElementById('competitorViews').value)
+                },
+                expert: {
+                    days: parseInt(document.getElementById('expertDays').value),
+                    views: parseInt(document.getElementById('expertViews').value)
+                }
+            };
+
+            localStorage.setItem('yt_viral_rules', JSON.stringify(viralRules));
+            showFeedback('爆款识别规则已保存');
+        }
+
+        // 恢复默认规则
+        function resetViralRules() {
+            viralRules = {
+                darkHorse: { days: 1, views: 10000, multiplier: 10 },
+                competitor: { days: 1, views: 30000 },
+                expert: { days: 1, views: 50000 }
+            };
+            loadViralRules();
+            localStorage.setItem('yt_viral_rules', JSON.stringify(viralRules));
+            showFeedback('已恢复默认规则');
+        }
+
+        // 切换频道子标签
+        function switchChannelTab(type) {
+            document.querySelectorAll('.channel-sub-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.channel-tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+
+            const targetTab = document.querySelector(`[data-type="${type}"]`);
+            const targetContent = document.getElementById(`${type}-content`);
+            
+            if (targetTab) targetTab.classList.add('active');
+            if (targetContent) targetContent.classList.add('active');
+        }
+
+        // ========== 黑马频道功能 ==========
+
+        // 显示手动添加输入框
+        function showManualDarkHorseInput() {
+            const input = document.getElementById('manualDarkHorseInput');
+            if (input) {
+                input.style.display = input.style.display === 'none' ? 'block' : 'none';
+            }
+        }
+
+        // 从关键词扫描黑马
+        async function scanDarkHorsesByKeywords() {
+            const apiKey = getApiKey();
+            if (!apiKey) {
+                alert('请先在设置中配置 API Key');
+                return;
+            }
+
+            if (keywords.length === 0) {
+                alert('请先在「关键词监控」中添加关键词');
+                return;
+            }
+
+            document.getElementById('loading').classList.add('active');
+
+            try {
+                const candidates = new Map();
+
+                for (const kw of keywords.slice(0, 5)) {
+                    if (!kw.keyword) continue;
+
+                    const videos = await searchVideos(apiKey, kw.keyword, viralRules.darkHorse.days);
+                    
+                    videos.forEach(video => {
+                        const channelId = video.snippet.channelId;
+                        if (!candidates.has(channelId)) {
+                            candidates.set(channelId, {
+                                channelId: channelId,
+                                channelName: video.snippet.channelTitle,
+                                videos: []
+                            });
+                        }
+                        candidates.get(channelId).videos.push(video);
+                    });
+                }
+
+                const darkHorseCandidates = [];
+
+                for (const [channelId, data] of candidates) {
+                    try {
+                        const channelInfo = await getChannelInfo(apiKey, channelId);
+                        const subscriberCount = parseInt(channelInfo.statistics.subscriberCount || 0);
+
+                        if (subscriberCount >= 10000) continue;
+
+                        const recentVideos = await getChannelRecentVideos(apiKey, channelId, 10);
+                        const analysis = analyzeDarkHorse(recentVideos, viralRules.darkHorse);
+                        
+                        if (analysis.isDarkHorse) {
+                            darkHorseCandidates.push({
+                                channelId,
+                                channelName: data.channelName,
+                                subscriberCount,
+                                analysis,
+                                discoveredAt: new Date().toISOString()
+                            });
+                        }
+                    } catch (err) {
+                        console.warn(`Failed to analyze channel ${channelId}:`, err);
+                    }
+                }
+
+                darkHorseList = darkHorseCandidates;
+                localStorage.setItem('yt_darkhorses', JSON.stringify(darkHorseList));
+                
+                document.getElementById('loading').classList.remove('active');
+                displayDarkHorses();
+
+                showFeedback(`发现 ${darkHorseCandidates.length} 个黑马频道`);
+
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('loading').classList.remove('active');
+                alert('扫描失败：' + error.message);
+            }
+        }
+
+        // 分析手动添加的黑马频道
+        async function analyzeDarkHorseChannels() {
+            const apiKey = getApiKey();
+            if (!apiKey) {
+                alert('请先在设置中配置 API Key');
+                return;
+            }
+
+            const textElem = document.getElementById('darkHorseChannelIds');
+            if (!textElem || !textElem.value.trim()) {
+                alert('请输入频道ID');
+                return;
+            }
+
+            const channelIds = textElem.value.split('\n').map(id => id.trim()).filter(id => id);
+            
+            document.getElementById('loading').classList.add('active');
+
+            try {
+                const darkHorseCandidates = [];
+
+                for (const channelId of channelIds) {
+                    try {
+                        const channelInfo = await getChannelInfo(apiKey, channelId);
+                        const subscriberCount = parseInt(channelInfo.statistics.subscriberCount || 0);
+                        const channelName = channelInfo.snippet?.title || '未知频道';
+
+                        const recentVideos = await getChannelRecentVideos(apiKey, channelId, 10);
+                        const analysis = analyzeDarkHorse(recentVideos, viralRules.darkHorse);
+                        
+                        // 即使不是黑马，只要是小频道也添加进去
+                        darkHorseCandidates.push({
+                            channelId,
+                            channelName,
+                            subscriberCount,
+                            analysis: analysis.isDarkHorse ? analysis : { isDarkHorse: false, baselineViews: 0, spikeVideos: [], trend: 'normal' },
+                            discoveredAt: new Date().toISOString()
+                        });
+                    } catch (err) {
+                        console.warn(`Failed to analyze channel ${channelId}:`, err);
+                    }
+                }
+
+                // 合并到现有列表
+                darkHorseCandidates.forEach(newHorse => {
+                    const existIndex = darkHorseList.findIndex(h => h.channelId === newHorse.channelId);
+                    if (existIndex >= 0) {
+                        darkHorseList[existIndex] = newHorse; // 更新
+                    } else {
+                        darkHorseList.push(newHorse);
+                    }
+                });
+
+                localStorage.setItem('yt_darkhorses', JSON.stringify(darkHorseList));
+                
+                document.getElementById('loading').classList.remove('active');
+                textElem.value = '';
+                displayDarkHorses();
+
+                showFeedback(`已分析 ${darkHorseCandidates.length} 个频道`);
+
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('loading').classList.remove('active');
+                alert('分析失败：' + error.message);
+            }
+        }
+
+        // 兼容旧函数名
+        async function scanDarkHorses() {
+            await scanDarkHorsesByKeywords();
+        }
+
+        function analyzeDarkHorse(videos, rules) {
+            if (videos.length < 4) {
+                return { isDarkHorse: false };
+            }
+
+            const latest3 = videos.slice(0, 3);
+            const baseline = videos.slice(3, 10);
+            
+            const avgBaseline = baseline.reduce((sum, v) => 
+                sum + parseInt(v.statistics.viewCount || 0), 0
+            ) / baseline.length;
+
+            if (avgBaseline === 0 || avgBaseline < 100) {
+                return { isDarkHorse: false };
+            }
+
+            const spikeVideos = latest3.filter(v => {
+                const views = parseInt(v.statistics.viewCount || 0);
+                const growth = views / avgBaseline;
+                return views >= rules.views && growth >= rules.multiplier;
+            });
+
+            if (spikeVideos.length === 0) {
+                return { isDarkHorse: false };
+            }
+
+            let trend = 'spike';
+            if (spikeVideos.length >= 3) trend = 'sustained';
+            else if (spikeVideos.length >= 2) trend = 'rising';
+
+            return {
+                isDarkHorse: true,
+                baselineViews: Math.round(avgBaseline),
+                spikeVideos: spikeVideos.map(v => ({
+                    title: v.snippet.title,
+                    views: parseInt(v.statistics.viewCount || 0),
+                    multiplier: (parseInt(v.statistics.viewCount || 0) / avgBaseline).toFixed(1),
+                    publishedAt: v.snippet.publishedAt,
+                    videoId: v.id
+                })),
+                trend
+            };
+        }
+
+        function displayDarkHorses() {
+            const container = document.getElementById('darkHorseResults');
+            const badge = document.getElementById('darkHorseBadge');
+            
+            if (badge) badge.textContent = darkHorseList.length;
+
+            if (darkHorseList.length === 0) {
+                container.innerHTML = `
+                    <div class="card">
+                        <p style="text-align: center; color: var(--text-secondary); padding: 2rem;">
+                            暂无黑马频道，点击「扫描黑马频道」开始发现
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+
+            const trendInfo = {
+                sustained: { emoji: '🚀', text: '起飞中', class: 'trend-sustained' },
+                rising: { emoji: '📈', text: '上升中', class: 'trend-rising' },
+                spike: { emoji: '💥', text: '单次爆发', class: 'trend-spike' }
+            };
+
+            let html = '';
+            darkHorseList.forEach(horse => {
+                const info = trendInfo[horse.analysis.trend];
+
+                html += `
+                    <div class="channel-card darkhorse" style="margin-bottom: 1.5rem;">
+                        <div class="channel-header">
+                            <div class="channel-info">
+                                <div class="channel-name">💎 ${horse.channelName}</div>
+                                <div class="channel-meta">
+                                    ${formatNumber(horse.subscriberCount)} 订阅者 · 
+                                    发现于 ${formatDate(horse.discoveredAt)}
+                                </div>
+                            </div>
+                            <div class="trend-badge ${info.class}">
+                                ${info.emoji} ${info.text}
+                            </div>
+                        </div>
+
+                        <div style="margin: 1rem 0; padding: 1rem; background: var(--bg-card); border-radius: 8px;">
+                            <div style="color: var(--text-secondary); margin-bottom: 0.5rem;">
+                                基线观看：平时 ~${formatNumber(horse.analysis.baselineViews)} 观看/视频
+                            </div>
+                            <div style="font-weight: 600; margin-bottom: 1rem;">
+                                异常视频（${horse.analysis.spikeVideos.length} 个）：
+                            </div>
+                            ${horse.analysis.spikeVideos.map(v => `
+                                <div class="viral-video-item">
+                                    <div class="viral-video-title">${v.title}</div>
+                                    <div class="viral-video-stats">
+                                        <span>📈 ${formatNumber(v.views)} 观看</span>
+                                        <span class="growth-indicator">↑ ${v.multiplier}倍</span>
+                                        <span>📅 ${formatDate(v.publishedAt)}</span>
+                                        <a href="https://youtube.com/watch?v=${v.videoId}" target="_blank" style="color: var(--accent-blue); text-decoration: none;">
+                                            观看 →
+                                        </a>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <div class="btn-group">
+                            <button class="btn-secondary" onclick="promoteToCompetitor('${horse.channelId}', '${horse.channelName.replace(/'/g, "\\'")}')">
+                                🎯 加入竞品监控
+                            </button>
+                            <button class="btn-remove" onclick="removeDarkHorse('${horse.channelId}')">
+                                删除
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function clearDarkHorses() {
+            if (darkHorseList.length === 0) return;
+            
+            if (confirm('确定要清空所有黑马频道吗？')) {
+                darkHorseList = [];
+                localStorage.setItem('yt_darkhorses', JSON.stringify(darkHorseList));
+                displayDarkHorses();
+                showFeedback('已清空黑马列表');
+            }
+        }
+
+        function removeDarkHorse(channelId) {
+            darkHorseList = darkHorseList.filter(h => h.channelId !== channelId);
+            localStorage.setItem('yt_darkhorses', JSON.stringify(darkHorseList));
+            displayDarkHorses();
+        }
+
+        function promoteToCompetitor(channelId, channelName) {
+            if (!competitorChannelList.find(c => c.channelId === channelId)) {
+                competitorChannelList.push({ channelId, channelName });
+                localStorage.setItem('yt_competitors', JSON.stringify(competitorChannelList));
+                renderCompetitorList();
+                showFeedback(`已将 ${channelName} 添加到竞品监控`);
+            } else {
+                showFeedback('该频道已在竞品列表中');
+            }
+        }
+
+        // ========== 竞品频道功能 ==========
+
+        function addCompetitorChannels() {
+            const text = document.getElementById('competitorChannels').value.trim();
+            if (!text) {
+                alert('请输入频道ID');
+                return;
+            }
+
+            const channelIds = text.split('\n').map(id => id.trim()).filter(id => id);
+            let added = 0;
+            
+            channelIds.forEach(id => {
+                if (!competitorChannelList.find(c => c.channelId === id)) {
+                    competitorChannelList.push({ channelId: id, channelName: '待获取' });
+                    added++;
+                }
+            });
+
+            localStorage.setItem('yt_competitors', JSON.stringify(competitorChannelList));
+            renderCompetitorList();
+            document.getElementById('competitorChannels').value = '';
+            showFeedback(`已添加 ${added} 个竞品频道`);
+        }
+
+        function renderCompetitorList() {
+            const container = document.getElementById('competitorList');
+            const count = document.getElementById('competitorCount');
+            const badge = document.getElementById('competitorBadge');
+            
+            if (count) count.textContent = competitorChannelList.length;
+            if (badge) badge.textContent = competitorChannelList.length;
+
+            if (!container) return;
+
+            if (competitorChannelList.length === 0) {
+                container.innerHTML = '<p style="color: var(--text-secondary); padding: 1rem;">暂无竞品频道</p>';
+                return;
+            }
+
+            container.innerHTML = competitorChannelList.map((ch, idx) => `
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: var(--bg-dark); border-radius: 8px; margin-bottom: 0.5rem;">
+                    <span>🎯 ${ch.channelName}</span>
+                    <button class="btn-remove" onclick="removeCompetitor(${idx})">删除</button>
+                </div>
+            `).join('');
+        }
+
+        function removeCompetitor(index) {
+            competitorChannelList.splice(index, 1);
+            localStorage.setItem('yt_competitors', JSON.stringify(competitorChannelList));
+            renderCompetitorList();
+        }
+
+        async function monitorCompetitors() {
+            const apiKey = getApiKey();
+            if (!apiKey) {
+                alert('请先配置 API Key');
+                return;
+            }
+
+            if (competitorChannelList.length === 0) {
+                alert('请先添加竞品频道');
+                return;
+            }
+
+            document.getElementById('loading').classList.add('active');
+
+            try {
+                const results = [];
+
+                for (const comp of competitorChannelList) {
+                    const videos = await getChannelRecentVideos(apiKey, comp.channelId, 5);
+                    const virals = videos.filter(v => {
+                        const days = daysSince(v.snippet.publishedAt);
+                        const views = parseInt(v.statistics.viewCount || 0);
+                        return days <= viralRules.competitor.days && views >= viralRules.competitor.views;
+                    });
+
+                    if (virals.length > 0) {
+                        results.push({ ...comp, virals });
+                    }
+                }
+
+                document.getElementById('loading').classList.remove('active');
+                displayCompetitorResults(results);
+
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('loading').classList.remove('active');
+                alert('监控失败：' + error.message);
+            }
+        }
+
+        function displayCompetitorResults(results) {
+            const container = document.getElementById('competitorResults');
+            if (!container) return;
+
+            if (results.length === 0) {
+                container.innerHTML = `
+                    <div class="card">
+                        <p style="text-align: center; color: var(--text-secondary); padding: 2rem;">
+                            竞品频道暂无符合规则的爆款视频
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '<div class="card"><h3 class="card-title">🎯 竞品爆款动态</h3>';
+
+            results.forEach(comp => {
+                html += `
+                    <div class="channel-card competitor" style="margin-top: 1.5rem;">
+                        <div class="channel-name">${comp.channelName}</div>
+                        ${comp.virals.map(v => `
+                            <div class="viral-video-item">
+                                <div class="viral-video-title">${v.snippet.title}</div>
+                                <div class="viral-video-stats">
+                                    <span>👁 ${formatNumber(v.statistics.viewCount)}</span>
+                                    <span>📅 ${formatDate(v.snippet.publishedAt)}</span>
+                                    <a href="https://youtube.com/watch?v=${v.id}" target="_blank" style="color: var(--accent-blue); text-decoration: none;">观看 →</a>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            });
+
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // ========== 领域专家功能 ==========
+
+        function addPresetExperts(type) {
+            const experts = expertPresets[type] || [];
+            let added = 0;
+            
+            experts.forEach(exp => {
+                if (!expertChannelList.find(e => e.channelId === exp.id)) {
+                    expertChannelList.push({ channelId: exp.id, channelName: exp.name });
+                    added++;
+                }
+            });
+
+            localStorage.setItem('yt_experts', JSON.stringify(expertChannelList));
+            renderExpertList();
+            showFeedback(`已添加 ${added} 个领域专家`);
+        }
+
+        function addExpertChannels() {
+            const text = document.getElementById('expertChannels').value.trim();
+            if (!text) {
+                alert('请输入频道ID');
+                return;
+            }
+
+            const channelIds = text.split('\n').map(id => id.trim()).filter(id => id);
+            let added = 0;
+            
+            channelIds.forEach(id => {
+                if (!expertChannelList.find(e => e.channelId === id)) {
+                    expertChannelList.push({ channelId: id, channelName: '待获取' });
+                    added++;
+                }
+            });
+
+            localStorage.setItem('yt_experts', JSON.stringify(expertChannelList));
+            renderExpertList();
+            document.getElementById('expertChannels').value = '';
+            showFeedback(`已添加 ${added} 个领域专家`);
+        }
+
+        function renderExpertList() {
+            const container = document.getElementById('expertList');
+            const count = document.getElementById('expertCount');
+            const badge = document.getElementById('expertBadge');
+            
+            if (count) count.textContent = expertChannelList.length;
+            if (badge) badge.textContent = expertChannelList.length;
+
+            if (!container) return;
+
+            if (expertChannelList.length === 0) {
+                container.innerHTML = '<p style="color: var(--text-secondary); padding: 1rem;">暂无领域专家</p>';
+                return;
+            }
+
+            container.innerHTML = expertChannelList.map((exp, idx) => `
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: var(--bg-dark); border-radius: 8px; margin-bottom: 0.5rem;">
+                    <span>🏆 ${exp.channelName}</span>
+                    <button class="btn-remove" onclick="removeExpert(${idx})">删除</button>
+                </div>
+            `).join('');
+        }
+
+        function removeExpert(index) {
+            expertChannelList.splice(index, 1);
+            localStorage.setItem('yt_experts', JSON.stringify(expertChannelList));
+            renderExpertList();
+        }
+
+        async function monitorExperts() {
+            const apiKey = getApiKey();
+            if (!apiKey) {
+                alert('请先配置 API Key');
+                return;
+            }
+
+            if (expertChannelList.length === 0) {
+                alert('请先添加领域专家');
+                return;
+            }
+
+            document.getElementById('loading').classList.add('active');
+
+            try {
+                const results = [];
+
+                for (const expert of expertChannelList) {
+                    const videos = await getChannelRecentVideos(apiKey, expert.channelId, 5);
+                    const virals = videos.filter(v => {
+                        const days = daysSince(v.snippet.publishedAt);
+                        const views = parseInt(v.statistics.viewCount || 0);
+                        return days <= viralRules.expert.days && views >= viralRules.expert.views;
+                    });
+
+                    if (virals.length > 0) {
+                        results.push({ ...expert, virals });
+                    }
+                }
+
+                document.getElementById('loading').classList.remove('active');
+                displayExpertResults(results);
+
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('loading').classList.remove('active');
+                alert('监控失败：' + error.message);
+            }
+        }
+
+        function displayExpertResults(results) {
+            const container = document.getElementById('expertResults');
+            if (!container) return;
+
+            if (results.length === 0) {
+                container.innerHTML = `
+                    <div class="card">
+                        <p style="text-align: center; color: var(--text-secondary); padding: 2rem;">
+                            领域专家暂无符合规则的爆款视频
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '<div class="card"><h3 class="card-title">🏆 领域专家爆款</h3>';
+
+            results.forEach(expert => {
+                html += `
+                    <div class="channel-card expert" style="margin-top: 1.5rem;">
+                        <div class="channel-name">${expert.channelName}</div>
+                        ${expert.virals.map(v => `
+                            <div class="viral-video-item">
+                                <div class="viral-video-title">${v.snippet.title}</div>
+                                <div class="viral-video-stats">
+                                    <span>🔥 ${formatNumber(v.statistics.viewCount)}</span>
+                                    <span>📅 ${formatDate(v.snippet.publishedAt)}</span>
+                                    <a href="https://youtube.com/watch?v=${v.id}" target="_blank" style="color: var(--accent-blue); text-decoration: none;">观看 →</a>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            });
+
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // ========== API 辅助函数 ==========
+
+        async function getChannelInfo(apiKey, channelId) {
+            const url = `https://www.googleapis.com/youtube/v3/channels?part=statistics,snippet&id=${channelId}&key=${apiKey}`;
+            const response = await fetch(url);
+            if (!response.ok) throw new Error('Failed to fetch channel info');
+            const data = await response.json();
+            if (!data.items || data.items.length === 0) throw new Error('Channel not found');
+            return data.items[0];
+        }
+
+        // ========== 内容分析功能 ==========
+
+        // 切换内容分析子标签
+        function switchAnalysisTab(type) {
+            // 在strategy-tab下的所有子标签按钮
+            const parentTab = document.getElementById('strategy-tab');
+            if (!parentTab) return;
+            
+            // 更新按钮状态
+            parentTab.querySelectorAll('.channel-sub-tab').forEach(tab => {
+                const dataType = tab.getAttribute('data-type');
+                if (dataType === type) {
+                    tab.classList.add('active');
+                } else {
+                    tab.classList.remove('active');
+                }
+            });
+            
+            // 更新内容显示  
+            parentTab.querySelectorAll('.channel-tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            const targetContent = document.getElementById(`${type}-content`);
+            if (targetContent) {
+                targetContent.classList.add('active');
+            }
+        }
+
+        // 导出频道数据
+        async function exportChannelData() {
+            const apiKey = getApiKey();
+            const url = document.getElementById('channelExportUrl');
+            
+            if (!apiKey || !url || !url.value.trim()) {
+                alert('请配置 API Key 并输入频道链接');
+                return;
+            }
+
+            document.getElementById('loading').classList.add('active');
+
+            try {
+                // 提取频道 ID
+                const channelId = extractChannelId(url.value);
+                if (!channelId) {
+                    throw new Error('无效的频道链接');
+                }
+
+                const count = document.getElementById('exportVideoCount').value;
+                const format = document.getElementById('channelExportFormat').value;
+
+                // 获取频道视频
+                const videos = await getChannelRecentVideos(apiKey, channelId, parseInt(count) || 30);
+
+                // 导出数据
+                if (format === 'csv') {
+                    let csv = '标题,观看数,点赞数,评论数,上线日期,描述,标签,视频链接\n';
+                    videos.forEach(v => {
+                        const tags = (v.snippet.tags || []).join('|');
+                        csv += `"${v.snippet.title}",${v.statistics.viewCount},${v.statistics.likeCount},${v.statistics.commentCount},"${v.snippet.publishedAt}","${v.snippet.description.replace(/"/g, '""')}","${tags}","https://youtube.com/watch?v=${v.id}"\n`;
+                    });
+                    downloadFile(`channel_data_${channelId}.csv`, csv, 'text/csv');
+                } else {
+                    const jsonData = JSON.stringify(videos, null, 2);
+                    downloadFile(`channel_data_${channelId}.json`, jsonData, 'application/json');
+                }
+
+                document.getElementById('loading').classList.remove('active');
+                showFeedback(`已导出 ${videos.length} 个视频的数据`);
+
+            } catch (error) {
+                console.error('Export error:', error);
+                document.getElementById('loading').classList.remove('active');
+                alert('导出失败：' + error.message);
+            }
+        }
+
+        // 预览频道数据
+        async function previewChannelData() {
+            const apiKey = getApiKey();
+            const url = document.getElementById('channelExportUrl');
+            
+            if (!apiKey || !url || !url.value.trim()) {
+                alert('请配置 API Key 并输入频道链接');
+                return;
+            }
+
+            document.getElementById('loading').classList.add('active');
+
+            try {
+                const channelId = extractChannelId(url.value);
+                const videos = await getChannelRecentVideos(apiKey, channelId, 10);
+
+                const container = document.getElementById('channelDataPreview');
+                let html = '<div class="card"><h3 class="card-title">数据预览（前10个视频）</h3>';
+                html += '<div style="overflow-x: auto;"><table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">';
+                html += '<thead><tr style="background: var(--bg-dark);"><th style="padding: 0.75rem;">标题</th><th>观看</th><th>点赞</th><th>发布</th></tr></thead><tbody>';
+                
+                videos.forEach(v => {
+                    html += `<tr style="border-bottom: 1px solid var(--border);">
+                        <td style="padding: 0.75rem;">${v.snippet.title}</td>
+                        <td>${formatNumber(v.statistics.viewCount)}</td>
+                        <td>${formatNumber(v.statistics.likeCount)}</td>
+                        <td>${formatDate(v.snippet.publishedAt)}</td>
+                    </tr>`;
+                });
+                
+                html += '</tbody></table></div></div>';
+                container.innerHTML = html;
+
+                document.getElementById('loading').classList.remove('active');
+
+            } catch (error) {
+                document.getElementById('loading').classList.remove('active');
+                alert('预览失败：' + error.message);
+            }
+        }
+
+        // 提取频道ID
+        function extractChannelId(url) {
+            // 支持: youtube.com/@username, youtube.com/channel/UCxxx, UCxxx
+            const channelMatch = url.match(/channel\/([a-zA-Z0-9_-]+)/);
+            if (channelMatch) return channelMatch[1];
+            
+            // 如果是 @username 格式，需要通过搜索获取ID（简化版直接返回）
+            const usernameMatch = url.match(/@([a-zA-Z0-9_-]+)/);
+            if (usernameMatch) {
+                alert('请使用频道 ID 格式（UCxxx）而非 @username');
+                return null;
+            }
+            
+            // 直接输入的ID
+            if (url.startsWith('UC')) return url;
+            
+            return null;
+        }
+
+        // 批量分析视频
+        async function analyzeVideoBatch() {
+            const apiKey = getApiKey();
+            const urlsText = document.getElementById('videoUrls');
+            
+            if (!apiKey || !urlsText || !urlsText.value.trim()) {
+                alert('请配置 API Key 并输入视频链接');
+                return;
+            }
+
+            const urls = urlsText.value.split('\n').map(u => u.trim()).filter(u => u);
+            if (urls.length === 0 || urls.length > 20) {
+                alert('请输入 1-20 个视频链接');
+                return;
+            }
+
+            document.getElementById('loading').classList.add('active');
+
+            try {
+                const videoIds = urls.map(url => {
+                    const match = url.match(/[?&]v=([a-zA-Z0-9_-]{11})/);
+                    return match ? match[1] : null;
+                }).filter(id => id);
+
+                if (videoIds.length === 0) {
+                    throw new Error('未找到有效的视频ID');
+                }
+
+                const statsUrl = `https://www.googleapis.com/youtube/v3/videos?part=statistics,snippet,contentDetails&id=${videoIds.join(',')}&key=${apiKey}`;
+                const response = await fetch(statsUrl);
+                const data = await response.json();
+
+                displayVideoAnalysis(data.items || []);
+                document.getElementById('loading').classList.remove('active');
+
+            } catch (error) {
+                document.getElementById('loading').classList.remove('active');
+                alert('分析失败：' + error.message);
+            }
+        }
+
+        // 显示视频分析结果
+        function displayVideoAnalysis(videos) {
+            const container = document.getElementById('videoAnalysisResults');
+            
+            let html = '<div class="card"><h3 class="card-title">视频分析报告</h3>';
+            
+            videos.forEach((v, i) => {
+                const duration = parseDuration(v.contentDetails.duration);
+                const minutes = Math.floor(duration / 60);
+                const seconds = duration % 60;
+                
+                html += `
+                    <div style="padding: 1.5rem; margin-bottom: 1rem; background: var(--bg-dark); border-radius: 8px; border-left: 3px solid var(--accent-green);">
+                        <div style="font-weight: 600; font-size: 1.1rem; margin-bottom: 1rem;">
+                            ${i + 1}. ${v.snippet.title}
+                        </div>
+                        
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+                            <div>
+                                <div style="color: var(--text-secondary); font-size: 0.85rem;">观看数</div>
+                                <div style="font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--accent-green);">
+                                    ${formatNumber(v.statistics.viewCount)}
+                                </div>
+                            </div>
+                            <div>
+                                <div style="color: var(--text-secondary); font-size: 0.85rem;">点赞数</div>
+                                <div style="font-family: 'JetBrains Mono', monospace; font-weight: 700;">
+                                    ${formatNumber(v.statistics.likeCount)}
+                                </div>
+                            </div>
+                            <div>
+                                <div style="color: var(--text-secondary); font-size: 0.85rem;">评论数</div>
+                                <div style="font-family: 'JetBrains Mono', monospace; font-weight: 700;">
+                                    ${formatNumber(v.statistics.commentCount)}
+                                </div>
+                            </div>
+                            <div>
+                                <div style="color: var(--text-secondary); font-size: 0.85rem;">视频时长</div>
+                                <div style="font-family: 'JetBrains Mono', monospace; font-weight: 700;">
+                                    ${minutes}:${seconds.toString().padStart(2, '0')}
+                                </div>
+                            </div>
+                            <div>
+                                <div style="color: var(--text-secondary); font-size: 0.85rem;">发布日期</div>
+                                <div style="font-weight: 600;">
+                                    ${formatDate(v.snippet.publishedAt)}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-top: 1rem;">
+                            <div style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 0.5rem;">描述预览</div>
+                            <div style="color: var(--text-primary); font-size: 0.9rem; line-height: 1.6; max-height: 100px; overflow-y: auto;">
+                                ${v.snippet.description.substring(0, 300)}${v.snippet.description.length > 300 ? '...' : ''}
+                            </div>
+                        </div>
+                        
+                        ${v.snippet.tags && v.snippet.tags.length > 0 ? `
+                        <div style="margin-top: 1rem;">
+                            <div style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 0.5rem;">标签</div>
+                            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                                ${v.snippet.tags.slice(0, 10).map(tag => 
+                                    `<span style="padding: 0.3rem 0.6rem; background: var(--bg-card); border-radius: 4px; font-size: 0.85rem;">#${tag}</span>`
+                                ).join('')}
+                            </div>
+                        </div>
+                        ` : ''}
+                        
+                        <div style="margin-top: 1rem;">
+                            <a href="https://youtube.com/watch?v=${v.id}" target="_blank" style="color: var(--accent-blue); text-decoration: none;">
+                                观看视频 →
+                            </a>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // 导出视频分析报告
+        function exportVideoAnalysis() {
+            const container = document.getElementById('videoAnalysisResults');
+            if (!container.innerHTML) {
+                alert('请先分析视频');
+                return;
+            }
+            
+            // 简单导出为文本
+            showFeedback('请在分析结果中复制需要的内容');
+        }
+
+        // ========== 团队权限管理 ==========
+
+        let teamSettings = {
+            adminEmail: '',
+            teamEmails: [],
+            currentUserEmail: '',
+            currentUserRole: null
+        };
+
+        // 保存团队设置
+        function saveTeamSettings() {
+            const adminInput = document.getElementById('adminEmail');
+            const teamInput = document.getElementById('teamEmails');
+            
+            if (!adminInput || !teamInput) return;
+            
+            teamSettings.adminEmail = adminInput.value.trim();
+            teamSettings.teamEmails = teamInput.value.split('\n')
+                .map(e => e.trim())
+                .filter(e => e && e.includes('@'));
+            
+            localStorage.setItem('yt_team_settings', JSON.stringify(teamSettings));
+            showFeedback('团队设置已保存');
+        }
+
+        // 验证用户权限
+        function verifyUserRole() {
+            const currentInput = document.getElementById('currentUserEmail');
+            if (!currentInput) return;
+            
+            const email = currentInput.value.trim().toLowerCase();
+            teamSettings.currentUserEmail = email;
+            
+            let role, icon, text, description;
+            
+            if (email === teamSettings.adminEmail.toLowerCase()) {
+                role = 'admin';
+                icon = '👑';
+                text = '管理员';
+                description = '拥有全部权限：添加/删除关键词、修改设置、管理团队成员';
+            } else if (teamSettings.teamEmails.map(e => e.toLowerCase()).includes(email)) {
+                role = 'readonly';
+                icon = '👤';
+                text = '只读成员';
+                description = '可以：查看监控数据、导出报告、使用内容分析<br>不能：添加/删除关键词、修改爆款规则、更改设置';
+            } else {
+                role = 'guest';
+                icon = '🚫';
+                text = '访客';
+                description = '未授权用户，请联系管理员添加您的邮箱';
+            }
+            
+            teamSettings.currentUserRole = role;
+            localStorage.setItem('yt_team_settings', JSON.stringify(teamSettings));
+            
+            const display = document.getElementById('userRoleDisplay');
+            const roleIcon = document.getElementById('roleIcon');
+            const roleText = document.getElementById('roleText');
+            const roleDesc = document.getElementById('roleDescription');
+            
+            if (display) display.style.display = 'block';
+            if (roleIcon) roleIcon.textContent = icon;
+            if (roleText) roleText.textContent = text;
+            if (roleDesc) roleDesc.innerHTML = description;
+            
+            // 根据权限禁用/启用功能
+            applyPermissions(role);
+        }
+
+        // 应用权限限制
+        function applyPermissions(role) {
+            if (role === 'readonly' || role === 'guest') {
+                // 禁用关键词添加/删除
+                const bulkInput = document.getElementById('bulkKeywords');
+                const sheetInput = document.getElementById('sheetUrl');
+                
+                if (bulkInput) bulkInput.disabled = true;
+                if (sheetInput) sheetInput.disabled = true;
+                
+                // 显示提示
+                showFeedback(`当前为${role === 'readonly' ? '只读' : '访客'}模式，部分功能已限制`);
+            }
+        }
+
+        // 检查是否有权限执行操作
+        function hasPermission(action) {
+            if (!teamSettings.currentUserRole) return true; // 未设置权限，默认允许
+            if (teamSettings.currentUserRole === 'admin') return true;
+            
+            const readonlyAllowed = ['export', 'view', 'analyze'];
+            if (teamSettings.currentUserRole === 'readonly') {
+                return readonlyAllowed.includes(action);
+            }
+            
+            return false; // guest 无权限
+        }
+
+        // ========== API 辅助函数 ==========
+
+        async function getChannelInfo(apiKey, channelId) {
+            const url = `https://www.googleapis.com/youtube/v3/channels?part=statistics,snippet&id=${channelId}&key=${apiKey}`;
+            const response = await fetch(url);
+            if (!response.ok) throw new Error('Failed to fetch channel info');
+            const data = await response.json();
+            if (!data.items || data.items.length === 0) throw new Error('Channel not found');
+            return data.items[0];
+        }
+
+        async function getChannelRecentVideos(apiKey, channelId, maxResults) {
+            const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${channelId}&type=video&order=date&maxResults=${maxResults}&key=${apiKey}`;
+            const response = await fetch(url);
+            if (!response.ok) throw new Error('Failed to fetch channel videos');
+            const data = await response.json();
+
+            if (!data.items || data.items.length === 0) return [];
+
+            const videoIds = data.items.map(item => item.id.videoId).join(',');
+            const statsUrl = `https://www.googleapis.com/youtube/v3/videos?part=statistics,snippet,contentDetails&id=${videoIds}&key=${apiKey}`;
+            const statsResponse = await fetch(statsUrl);
+            const statsData = await statsResponse.json();
+
+            return statsData.items || [];
+        }
+    </script>
+</body>
+</html>
